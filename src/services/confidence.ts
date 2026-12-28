@@ -46,7 +46,9 @@ export type ImportWarningKind =
   | "longTitle"
   | "fragmentEmployer"
   | "missingEmployer"
-  | "missingDates";
+  | "missingTitle"
+  | "missingDates"
+  | "missingResponsibilities";
 
 export interface ImportWarning {
   kind: ImportWarningKind;
@@ -71,8 +73,17 @@ export function importWarnings(
     } else if (!experience.employer?.trim()) {
       warnings.push({ kind: "missingEmployer", experienceIndex: index });
     }
+    if (!experience.jobTitle?.trim()) {
+      warnings.push({ kind: "missingTitle", experienceIndex: index });
+    }
     if (!experience.startDate || !experience.endDate) {
       warnings.push({ kind: "missingDates", experienceIndex: index });
+    }
+    if (!experience.responsibilities?.trim()) {
+      warnings.push({
+        kind: "missingResponsibilities",
+        experienceIndex: index,
+      });
     }
   });
   return warnings;

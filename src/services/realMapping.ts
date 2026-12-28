@@ -14,8 +14,9 @@ import type {
 /**
  * Mapping between backend fact keys (snake_case, five work facts)
  * and the prototype Facts shape. The backend profile is Work only:
- * education, languages, skills, summary, and candidate name have no
- * endpoint yet and stay local in Real mode.
+ * education, languages, skills, and summary have no endpoint yet
+ * and stay local in Real mode. The header name comes from the
+ * profile displayName.
  */
 
 const TO_API: Record<FactKey, string> = {

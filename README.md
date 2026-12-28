@@ -26,11 +26,12 @@ never confused with real data:
 - **Demo** (default): everything runs locally with mock data. No
   login, no backend calls, and confirmed facts stay in the session.
 - **Real API**: email sign-in against the Resume Feedback Platform
-  API. The guided interview, profile, voice transcription and
-  synthesis, and resume generation run against the real backend, and
-  confirmed facts are saved to your career profile. Before sign-in,
-  only the login screen is shown. Quick Build paste import is
-  currently Demo only.
+  API. Quick Build paste import, the guided interview, profile,
+  voice transcription and synthesis, and resume generation run
+  against the real backend, and confirmed facts are saved to your
+  career profile. Before sign-in, only the login screen is shown.
+  Quick Build imports work experience only; education, training,
+  languages, and skills sections stay local for now.
 
 ## Stack
 

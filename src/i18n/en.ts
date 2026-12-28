@@ -270,9 +270,9 @@ export const en = {
   "quick.warnFragmentEmployer":
     "This employer looks like a sentence fragment, not an organization. Correct it, or clear it and add it later.",
   "quick.warnMissingEmployer":
-    "No employer was found for this role. Add it now, or confirm and answer one question later.",
+    "No employer was found for this role. Add it before confirming.",
   "quick.warnMissingDates":
-    "No readable dates for this role. Confirm now and add them with two questions later, or type them here.",
+    "No readable dates for this role. Type a month and year for the start and end before confirming.",
   "quick.langBannerPt":
     "This looks like Portuguese. Switch the interface to PT?",
   "quick.langBannerEn":
@@ -315,9 +315,6 @@ export const en = {
     "Could not reach the API. Check your connection and try again.",
   "auth.errorGeneric": "Sign-in failed. {message}",
   "auth.sessionExpired": "Your session expired. Sign in again to continue.",
-  "real.quickUnavailableTitle": "Quick Build paste import is Demo only",
-  "real.quickUnavailableBody":
-    "The real API has no paste-text import endpoint yet. In Real mode, build your profile with the Guided interview. Importing from a resume already in My Resumes stays on the production site for now.",
   "real.goGuided": "Start the Guided interview",
   "real.loading": "Loading your real profile...",
   "real.errorTitle": "Something went wrong",
@@ -343,6 +340,42 @@ export const en = {
     "Could not reach the API. Check your connection and try again.",
   "error.unauthorized": "Your session expired. Sign in again to continue.",
   "error.generic": "{message}",
+  "quick.warnMissingTitle":
+    "No job title was found for this role. Add it before confirming.",
+  "quick.warnMissingResponsibilities":
+    "No responsibilities were found for this role. Add a sentence or two before confirming.",
+  "quick.removeExperience": "Remove this experience",
+  "quick.realNote":
+    "In Real mode this imports work experience only. Education, training, languages, and skills are not saved yet.",
+  "quick.importing": "Reading your text...",
+  "quick.confirming": "Saving to your profile...",
+  "quick.waitingImport": "Still working on that import, one moment...",
+  "quick.tooLong":
+    "That text is longer than 30000 characters. Shorten it and try again.",
+  "quick.emptyTitle": "No work experience found in that text",
+  "quick.emptyBody":
+    "We could not find a role to review, so nothing was added. Try pasting your resume text, or build your profile with the Guided interview instead.",
+  "quick.doneTitle": "Saved to your profile",
+  "quick.doneBody":
+    "{count} experience(s) confirmed. They are now part of your career profile and your draft.",
+  "quick.doneSkipped":
+    "{count} duplicate(s) were already in your profile and were skipped.",
+  "quick.doneAlready":
+    "This import was already confirmed, so your profile already includes it.",
+  "quick.seeDraft": "See my draft",
+  "quick.pasteMore": "Paste more experience",
+  "quick.errorAgent":
+    "The import service could not read that text right now. Try again in a moment.",
+  "quick.errorInvalid":
+    "That text could not be imported. Check it and try again.",
+  "quick.errorNotFound":
+    "That import could not be found. Paste your text again to start over.",
+  "quick.errorInProgress":
+    "That import is still being processed. Wait a moment, then try again.",
+  "quick.errorFixFields":
+    "Some fields need fixing before this can be saved. They are marked below.",
+  "profile.localOnlyNote":
+    "In Real mode, name edits and the education, training, languages, and skills sections stay in this session only. They are not saved to your account yet.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

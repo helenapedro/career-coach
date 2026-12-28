@@ -8,6 +8,7 @@ import {
   type FactKey,
   type Facts,
   type InterviewPhase,
+  type Language,
   type Message,
 } from "../types";
 import type { InterviewEvents, InterviewState } from "./useInterview";
@@ -21,6 +22,7 @@ import {
   messagesFromSession,
 } from "../services/realMapping";
 import { speak } from "./useSpeech";
+import { importExperienceToApi } from "../services/textImport";
 
 /**
  * Real mode: the same InterviewState shape the pages already render,
@@ -30,7 +32,9 @@ import { speak } from "./useSpeech";
  * facts, messages, and version always come from the server.
  *
  * Gaps with no endpoint stay local and are documented in the README:
- * Quick Build paste import, extra sections, summary, candidate name.
+ * extra sections and summary. Quick Build paste import runs against
+ * the text import endpoint, and the resume header name comes from
+ * the profile displayName until the user edits it locally.
  */
 export function useRealInterview(
   enabled: boolean,
@@ -47,7 +51,14 @@ export function useRealInterview(
   const [messages, setMessages] = useState<Message[]>([]);
   const [phase, setPhase] = useState<InterviewPhase>("asking");
   const [typing, setTyping] = useState(false);
-  const [candidateName, setCandidateNameState] = useState<string | null>(null);
+  // Name edited in the profile page wins; otherwise the account
+  // displayName from the profile response replaces the placeholder.
+  const [editedName, setEditedName] = useState<string | null>(null);
+  const [displayName, setDisplayName] = useState<string | null>(null);
+  const candidateName = editedName ?? displayName;
+  const [contentLanguage, setContentLanguage] = useState<Language | null>(
+    null,
+  );
   const [summaryOverride, setSummaryOverride] = useState<string | null>(null);
   const [extraSections, setExtraSections] =
     useState<ExtraSections>(emptyExtraSections);
@@ -115,6 +126,7 @@ export function useRealInterview(
 
   const refreshProfile = useCallback(async () => {
     const profileResponse = await careerApi.getProfile();
+    setDisplayName(profileResponse.displayName?.trim() || null);
     setConfirmedExperiences(experiencesFromProfile(profileResponse.items));
   }, []);
 
@@ -445,17 +457,54 @@ export function useRealInterview(
     })();
   }, [events, language, profile, showError]);
 
+  const importText = useCallback(
+    async (text: string, idempotencyKey: string) => {
+      const result = await careerApi.importText(
+        text,
+        language,
+        idempotencyKey,
+      );
+      if (result.language) setContentLanguage(result.language);
+      if (result.status === "CONFIRMED") await refreshProfile();
+      return result;
+    },
+    [language, refreshProfile],
+  );
+
+  const confirmTextImport = useCallback(
+    async (importId: string, experiences: Facts[]) => {
+      const result = await careerApi.confirmTextImport(
+        importId,
+        experiences.map(importExperienceToApi),
+      );
+      const logged =
+        result.confirmedExperiences > 0 ? experiences : [];
+      for (const experience of logged) {
+        logActivity(
+          "imported",
+          [experience.jobTitle, experience.employer]
+            .filter(Boolean)
+            .join(", "),
+        );
+      }
+      touchProfile();
+      await refreshProfile();
+      return result;
+    },
+    [logActivity, refreshProfile, touchProfile],
+  );
+
   const collectedCount = FACT_ORDER.filter((key) => facts[key]).length;
 
   return {
     candidateName,
     setCandidateName: (name) =>
-      setCandidateNameState(name?.trim() ? name.trim() : null),
+      setEditedName(name?.trim() ? name.trim() : null),
     tagline: null,
     extraSections,
     updateExtraSection: (kind, entries) =>
       setExtraSections((prev) => ({ ...prev, [kind]: entries })),
-    contentLanguage: null,
+    contentLanguage,
     facts,
     confirmedExperiences,
     messages,
@@ -486,7 +535,10 @@ export function useRealInterview(
       profile.markResumeGenerated();
       events.onPdfDownloaded?.();
     },
-    importExperiences: () => setErrorMessage(t("real.quickUnavailableBody")),
+    importExperiences: () => undefined,
+    importText,
+    confirmTextImport,
+    refreshProfile,
     errorMessage,
     clearError: () => setErrorMessage(null),
     loading,

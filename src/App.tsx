@@ -111,7 +111,7 @@ export default function App() {
             />
           )}
           {view === "profile" && (
-            <CareerProfilePage interview={interview} onNavigate={setView} />
+            <CareerProfilePage interview={interview} mode={auth.mode} onNavigate={setView} />
           )}
           {view === "resumes" && (
             <ResumesPage

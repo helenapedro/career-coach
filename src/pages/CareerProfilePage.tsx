@@ -1,4 +1,4 @@
-import type { View } from "../types";
+import type { Mode, View } from "../types";
 import type { InterviewState } from "../hooks/useInterview";
 import { useLanguage } from "../i18n/LanguageContext";
 import { PageHeader } from "../components/PageHeader";
@@ -10,6 +10,7 @@ import { ExtraSectionsPanel } from "../components/ExtraSections";
 
 interface CareerProfilePageProps {
   interview: InterviewState;
+  mode: Mode;
   onNavigate: (view: View) => void;
 }
 
@@ -21,6 +22,7 @@ interface CareerProfilePageProps {
  */
 export function CareerProfilePage({
   interview,
+  mode,
   onNavigate,
 }: CareerProfilePageProps) {
   const { t } = useLanguage();
@@ -46,6 +48,7 @@ export function CareerProfilePage({
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-5">
           <ExtraSectionsPanel
+            localOnly={mode === "real"}
             candidateName={interview.candidateName}
             onCandidateName={interview.setCandidateName}
             sections={interview.extraSections}

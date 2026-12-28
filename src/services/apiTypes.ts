@@ -113,7 +113,37 @@ export interface CareerProfileItemResponse {
 export interface CareerProfileResponse {
   profileId: string;
   status: "ACTIVE";
+  /** Account name, stored from Google sign-in; null when unknown. */
+  displayName: string | null;
   items: CareerProfileItemResponse[];
+}
+
+/** One work experience as extracted by the text import endpoint. */
+export interface CareerTextImportExperience {
+  employer: string | null;
+  job_title: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  responsibilities: string | null;
+}
+
+export interface CareerTextImportResponse {
+  importId: string;
+  status: "PENDING_REVIEW" | "CONFIRMED";
+  language: "en" | "pt" | null;
+  experiences: CareerTextImportExperience[];
+  /** False when the idempotency key replayed an earlier import. */
+  created: boolean;
+}
+
+export interface CareerTextImportConfirmationResponse {
+  importId: string;
+  status: "CONFIRMED";
+  confirmedExperiences: number;
+  skippedDuplicates: number;
+  confirmedFacts: number;
+  originProposalIds: string[];
+  replayed: boolean;
 }
 
 export interface CareerExperienceResponse {

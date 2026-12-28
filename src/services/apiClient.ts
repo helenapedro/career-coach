@@ -8,6 +8,9 @@ import type {
   CareerProfileResponse,
   CareerSessionDetailResponse,
   CareerSessionResponse,
+  CareerTextImportConfirmationResponse,
+  CareerTextImportExperience,
+  CareerTextImportResponse,
   CareerTranscribeAudioResponse,
   CareerTurnResponse,
   ResumeGenerationResponse,
@@ -148,6 +151,27 @@ export function emailFromToken(token: string | null): string | null {
 
 export const careerApi = {
   getProfile: () => request<CareerProfileResponse>("/career-profile"),
+
+  /**
+   * Quick Build paste import. The idempotency key is stable per
+   * paste attempt, so a retry after a timeout or a 409 in-progress
+   * response replays the same import instead of creating a second.
+   */
+  importText: (text: string, language: string, idempotencyKey: string) =>
+    post<CareerTextImportResponse>("/career-profile/import/text", {
+      text,
+      language,
+      idempotencyKey,
+    }),
+
+  confirmTextImport: (
+    importId: string,
+    experiences: CareerTextImportExperience[],
+  ) =>
+    post<CareerTextImportConfirmationResponse>(
+      `/career-profile/import/text/${importId}/confirmations`,
+      { experiences },
+    ),
 
   createSession: () =>
     post<CareerSessionResponse>("/career-profile/sessions"),
