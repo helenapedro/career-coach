@@ -1,0 +1,471 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  FACT_ORDER,
+  emptyExtraSections,
+  emptyFacts,
+  type ConfirmedExperience,
+  type ExtraSections,
+  type FactKey,
+  type Facts,
+  type InterviewPhase,
+  type Message,
+} from "../types";
+import type { InterviewEvents, InterviewState } from "./useInterview";
+import { useLanguage } from "../i18n/LanguageContext";
+import { useProfileActivity } from "./useProfileActivity";
+import { ApiError, NetworkError, careerApi } from "../services/apiClient";
+import {
+  experiencesFromProfile,
+  factsFromApi,
+  factsToApi,
+  messagesFromSession,
+} from "../services/realMapping";
+import { speak } from "./useSpeech";
+
+/**
+ * Real mode: the same InterviewState shape the pages already render,
+ * backed by the production API. The Java backend owns identity,
+ * persistence, confirmation, and validation; this hook only mirrors
+ * server state. Session detail is re-fetched after every mutation so
+ * facts, messages, and version always come from the server.
+ *
+ * Gaps with no endpoint stay local and are documented in the README:
+ * Quick Build paste import, extra sections, summary, candidate name.
+ */
+export function useRealInterview(
+  enabled: boolean,
+  events: InterviewEvents = {},
+): InterviewState {
+  const { language, t } = useLanguage();
+  const nextId = useRef(1);
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [confirmedExperiences, setConfirmedExperiences] = useState<
+    ConfirmedExperience[]
+  >([]);
+  const [facts, setFacts] = useState<Facts>(emptyFacts);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [phase, setPhase] = useState<InterviewPhase>("asking");
+  const [typing, setTyping] = useState(false);
+  const [candidateName, setCandidateNameState] = useState<string | null>(null);
+  const [summaryOverride, setSummaryOverride] = useState<string | null>(null);
+  const [extraSections, setExtraSections] =
+    useState<ExtraSections>(emptyExtraSections);
+  const [generation, setGeneration] = useState<
+    NonNullable<InterviewState["generation"]>
+  >({ status: "idle", errorDetail: null });
+  const profile = useProfileActivity(nextId);
+  const { logActivity, touchProfile } = profile;
+
+  const sessionRef = useRef<{ id: string; version: number } | null>(null);
+  const proposalRef = useRef<{ id: string; facts: Facts } | null>(null);
+  const editingRef = useRef<FactKey | null>(null);
+  const pollRef = useRef<number | null>(null);
+
+  const showError = useCallback(
+    (error: unknown) => {
+      if (error instanceof NetworkError) {
+        setErrorMessage(t("error.network"));
+      } else if (error instanceof ApiError && error.status === 401) {
+        setErrorMessage(t("error.unauthorized"));
+      } else if (error instanceof ApiError) {
+        const fields = error.fieldErrors
+          ? Object.values(error.fieldErrors).join(" ")
+          : "";
+        setErrorMessage(fields || error.message);
+      } else {
+        setErrorMessage(t("error.network"));
+      }
+    },
+    [t],
+  );
+
+  const applySession = useCallback(
+    (detail: Awaited<ReturnType<typeof careerApi.getSession>>) => {
+      sessionRef.current = {
+        id: detail.sessionId,
+        version: detail.sessionVersion,
+      };
+      setFacts(factsFromApi(detail.facts));
+      const loaded = messagesFromSession(detail, () => nextId.current++);
+      if (detail.status === "COMPLETED" && !detail.pendingProposal) {
+        loaded.push({ id: nextId.current++, role: "coach", kind: "confirmed" });
+      }
+      setMessages(loaded);
+      if (detail.pendingProposal) {
+        proposalRef.current = {
+          id: detail.pendingProposal.proposalId,
+          facts: factsFromApi(detail.pendingProposal.facts),
+        };
+        setPhase("proposal");
+      } else {
+        proposalRef.current = null;
+        setPhase(detail.status === "COMPLETED" ? "confirmed" : "asking");
+      }
+    },
+    [],
+  );
+
+  const refreshProfile = useCallback(async () => {
+    const profileResponse = await careerApi.getProfile();
+    setConfirmedExperiences(experiencesFromProfile(profileResponse.items));
+  }, []);
+
+  const refreshSession = useCallback(async () => {
+    if (!sessionRef.current) return;
+    applySession(await careerApi.getSession(sessionRef.current.id));
+  }, [applySession]);
+
+  // Initial load: profile plus the current session. Creating a
+  // session returns the existing in-progress one when there is one.
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    setLoading(true);
+    void (async () => {
+      try {
+        await refreshProfile();
+        const session = await careerApi.createSession();
+        if (cancelled) return;
+        sessionRef.current = {
+          id: session.sessionId,
+          version: session.sessionVersion,
+        };
+        await refreshSession();
+      } catch (error) {
+        if (!cancelled) showError(error);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Load once per sign-in; language changes must not reload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled]);
+
+  useEffect(
+    () => () => {
+      if (pollRef.current) window.clearInterval(pollRef.current);
+    },
+    [],
+  );
+
+  const decide = useCallback(
+    async (decision: "ACCEPT" | "EDIT" | "REJECT", edited?: Facts) => {
+      const session = sessionRef.current;
+      const proposal = proposalRef.current;
+      if (!session || !proposal || typing) return;
+      setTyping(true);
+      try {
+        await careerApi.confirmProposal(
+          session.id,
+          proposal.id,
+          decision,
+          session.version,
+          edited ? factsToApi(edited) : undefined,
+        );
+        editingRef.current = null;
+        if (decision === "REJECT") {
+          setPhase("asking");
+        } else {
+          setPhase("confirmed");
+          logActivity(
+            "confirmed",
+            [proposal.facts.jobTitle, proposal.facts.employer]
+              .filter(Boolean)
+              .join(", "),
+          );
+          touchProfile();
+        }
+        await refreshProfile();
+        await refreshSession();
+        if (decision !== "REJECT") {
+          setPhase("confirmed");
+          setMessages((prev) =>
+            prev.some((message) => message.kind === "confirmed")
+              ? prev
+              : [
+                  ...prev,
+                  { id: nextId.current++, role: "coach", kind: "confirmed" },
+                ],
+          );
+        }
+      } catch (error) {
+        showError(error);
+        await refreshSession().catch(() => undefined);
+      } finally {
+        setTyping(false);
+      }
+    },
+    [logActivity, refreshProfile, refreshSession, showError, touchProfile, typing],
+  );
+
+  const submitAnswer = useCallback(
+    (rawText: string) => {
+      const text = rawText.trim();
+      const session = sessionRef.current;
+      if (!text || typing || !session) return;
+      events.onQuestionAnswered?.();
+      setMessages((prev) => [
+        ...prev,
+        { id: nextId.current++, role: "user", kind: "text", text },
+      ]);
+      setTyping(true);
+      void (async () => {
+        try {
+          if (editingRef.current && proposalRef.current) {
+            const edited = {
+              ...proposalRef.current.facts,
+              [editingRef.current]: text,
+            };
+            setTyping(false);
+            await decide("EDIT", edited);
+            return;
+          }
+          await careerApi.submitTurn(session.id, text, session.version);
+          await refreshSession();
+        } catch (error) {
+          showError(error);
+          await refreshSession().catch(() => undefined);
+        } finally {
+          setTyping(false);
+        }
+      })();
+    },
+    [decide, events, refreshSession, showError, typing],
+  );
+
+  const editFact = useCallback((fact: FactKey) => {
+    editingRef.current = fact;
+    setPhase("asking");
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: nextId.current++,
+        role: "coach",
+        kind: "text",
+        textKey: `question.${fact}`,
+      },
+    ]);
+  }, []);
+
+  const addAnotherExperience = useCallback(() => {
+    setTyping(true);
+    void (async () => {
+      try {
+        const session = await careerApi.createSession();
+        sessionRef.current = {
+          id: session.sessionId,
+          version: session.sessionVersion,
+        };
+        setPhase("asking");
+        await refreshSession();
+      } catch (error) {
+        showError(error);
+      } finally {
+        setTyping(false);
+      }
+    })();
+  }, [refreshSession, showError]);
+
+  const startOver = useCallback(() => {
+    // Confirmed experiences live on the server and are not wiped.
+    // Start over cancels the current session and opens a fresh one.
+    const session = sessionRef.current;
+    setTyping(true);
+    void (async () => {
+      try {
+        if (session) {
+          await careerApi
+            .cancelSession(session.id, session.version)
+            .catch(() => undefined);
+        }
+        const fresh = await careerApi.createSession();
+        sessionRef.current = {
+          id: fresh.sessionId,
+          version: fresh.sessionVersion,
+        };
+        setPhase("asking");
+        await refreshSession();
+      } catch (error) {
+        showError(error);
+      } finally {
+        setTyping(false);
+      }
+    })();
+  }, [refreshSession, showError]);
+
+  const updateConfirmedFact = useCallback(
+    (id: number, fact: FactKey, value: string) => {
+      const target = confirmedExperiences.find((e) => e.id === id);
+      if (!target?.originProposalId) return;
+      const updated = { ...target, [fact]: value };
+      setConfirmedExperiences((prev) =>
+        prev.map((e) => (e.id === id ? updated : e)),
+      );
+      void careerApi
+        .updateExperience(target.originProposalId, factsToApi(updated))
+        .then(() => {
+          logActivity(
+            "edited",
+            [updated.jobTitle, updated.employer].filter(Boolean).join(", "),
+            fact,
+          );
+          touchProfile();
+          return refreshProfile();
+        })
+        .catch((error: unknown) => {
+          showError(error);
+          void refreshProfile().catch(() => undefined);
+        });
+    },
+    [confirmedExperiences, logActivity, refreshProfile, showError, touchProfile],
+  );
+
+  const deleteExperience = useCallback(
+    (id: number) => {
+      const target = confirmedExperiences.find((e) => e.id === id);
+      if (!target?.originProposalId) return;
+      void careerApi
+        .deleteExperience(target.originProposalId)
+        .then(() => {
+          logActivity(
+            "deleted",
+            [target.jobTitle, target.employer].filter(Boolean).join(", "),
+          );
+          touchProfile();
+          return refreshProfile();
+        })
+        .catch(showError);
+    },
+    [confirmedExperiences, logActivity, refreshProfile, showError, touchProfile],
+  );
+
+  const listenToMessage = useCallback(
+    (text: string) => {
+      const session = sessionRef.current;
+      if (!session) {
+        speak(text, language);
+        return;
+      }
+      void careerApi
+        .synthesizeAudio(session.id, text)
+        .then((blob) => {
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          audio.onended = () => URL.revokeObjectURL(url);
+          return audio.play();
+        })
+        .catch(() => {
+          setErrorMessage(t("real.voiceFallback"));
+          speak(text, language);
+        });
+    },
+    [language, t],
+  );
+
+  const transcribeRecording = useCallback(
+    async (audio: Blob, filename: string): Promise<string> => {
+      const session = sessionRef.current;
+      if (!session) throw new Error("No active session");
+      const response = await careerApi.transcribeAudio(
+        session.id,
+        audio,
+        filename,
+      );
+      return response.transcript;
+    },
+    [],
+  );
+
+  const generateResume = useCallback(() => {
+    setGeneration({ status: "PENDING", errorDetail: null });
+    void (async () => {
+      try {
+        const job = await careerApi.generateResume(language);
+        setGeneration({ status: job.status, errorDetail: job.errorDetail });
+        if (job.status === "DONE" || job.status === "FAILED") return;
+        if (pollRef.current) window.clearInterval(pollRef.current);
+        pollRef.current = window.setInterval(() => {
+          void careerApi
+            .getGenerationJob(job.jobId)
+            .then((polled) => {
+              setGeneration({
+                status: polled.status,
+                errorDetail: polled.errorDetail,
+              });
+              if (polled.status === "DONE" || polled.status === "FAILED") {
+                if (pollRef.current) window.clearInterval(pollRef.current);
+                if (polled.status === "DONE") {
+                  profile.markResumeGenerated();
+                  events.onPdfDownloaded?.();
+                }
+              }
+            })
+            .catch((error: unknown) => {
+              if (pollRef.current) window.clearInterval(pollRef.current);
+              setGeneration({ status: "FAILED", errorDetail: null });
+              showError(error);
+            });
+        }, 2000);
+      } catch (error) {
+        setGeneration({ status: "FAILED", errorDetail: null });
+        showError(error);
+      }
+    })();
+  }, [events, language, profile, showError]);
+
+  const collectedCount = FACT_ORDER.filter((key) => facts[key]).length;
+
+  return {
+    candidateName,
+    setCandidateName: (name) =>
+      setCandidateNameState(name?.trim() ? name.trim() : null),
+    tagline: null,
+    extraSections,
+    updateExtraSection: (kind, entries) =>
+      setExtraSections((prev) => ({ ...prev, [kind]: entries })),
+    contentLanguage: null,
+    facts,
+    confirmedExperiences,
+    messages,
+    phase,
+    currentFact: FACT_ORDER.find((key) => !facts[key]) ?? "responsibilities",
+    typing,
+    collectedCount,
+    confirmedCount: phase === "confirmed" ? FACT_ORDER.length : 0,
+    activity: profile.activity,
+    lastGeneratedAt: profile.lastGeneratedAt,
+    lastProfileChangeAt: profile.lastProfileChangeAt,
+    pendingDateChoice: null,
+    coachingStep: null,
+    coachingOriginal: null,
+    summaryOverride,
+    setSummaryOverride,
+    submitAnswer,
+    skipCoaching: () => undefined,
+    acceptDateAsWritten: () => undefined,
+    retryDate: () => undefined,
+    confirmProposal: () => void decide("ACCEPT"),
+    editFact,
+    addAnotherExperience,
+    startOver,
+    updateConfirmedFact,
+    deleteExperience,
+    markResumeGenerated: () => {
+      profile.markResumeGenerated();
+      events.onPdfDownloaded?.();
+    },
+    importExperiences: () => setErrorMessage(t("real.quickUnavailableBody")),
+    errorMessage,
+    clearError: () => setErrorMessage(null),
+    loading,
+    rejectProposal: () => void decide("REJECT"),
+    listenToMessage,
+    transcribeRecording,
+    generation,
+    generateResume,
+  };
+}
