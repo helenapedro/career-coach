@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import {
   FACT_ORDER,
+  responsibilityBullets,
   type FactKey,
   type Facts,
 } from "../types";
@@ -125,9 +126,17 @@ export function FactList({
               </p>
               {value ? (
                 <>
-                  <p className="mt-0.5 whitespace-pre-line break-words text-sm">
-                    {value}
-                  </p>
+                  {key === "responsibilities" ? (
+                    <ul className="mt-0.5 list-disc space-y-1 break-words pl-5 text-sm">
+                      {responsibilityBullets(value).map((bullet) => (
+                        <li key={bullet}>{bullet}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-0.5 whitespace-pre-line break-words text-sm">
+                      {value}
+                    </p>
+                  )}
                   {confirmed ? (
                     <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">
                       <Check className="h-3 w-3" aria-hidden />

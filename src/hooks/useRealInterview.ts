@@ -74,6 +74,9 @@ export function useRealInterview(
   // detail: adding another experience continues the same thread, so
   // earlier messages stay visible in front of the new session's.
   const historyPrefixRef = useRef<Message[]>([]);
+  // Confirmed count mirrored in a ref so applySession can pick the
+  // opening question without depending on render state.
+  const confirmedCountRef = useRef(0);
   const messagesRef = useRef<Message[]>([]);
   messagesRef.current = messages;
   const proposalRef = useRef<{ id: string; facts: Facts } | null>(null);
@@ -109,6 +112,24 @@ export function useRealInterview(
       if (detail.status === "COMPLETED" && !detail.pendingProposal) {
         loaded.push({ id: nextId.current++, role: "coach", kind: "confirmed" });
       }
+      // A brand-new live session has no server messages yet, so the
+      // coach opens with the first question instead of a blank chat,
+      // the same way Add another experience asks for the next company.
+      // Resumed sessions carry their history (loaded is not empty),
+      // a pending proposal renders its card, and the add-another
+      // thread already has a history prefix, so none of those get a
+      // duplicate opening.
+      if (loaded.length === 0 && historyPrefixRef.current.length === 0) {
+        loaded.push({
+          id: nextId.current++,
+          role: "coach",
+          kind: "text",
+          textKey:
+            confirmedCountRef.current > 0
+              ? "question.employerNext"
+              : "question.employer",
+        });
+      }
       setMessages([...historyPrefixRef.current, ...loaded]);
       if (detail.pendingProposal) {
         proposalRef.current = {
@@ -127,7 +148,9 @@ export function useRealInterview(
   const refreshProfile = useCallback(async () => {
     const profileResponse = await careerApi.getProfile();
     setDisplayName(profileResponse.displayName?.trim() || null);
-    setConfirmedExperiences(experiencesFromProfile(profileResponse.items));
+    const experiences = experiencesFromProfile(profileResponse.items);
+    confirmedCountRef.current = experiences.length;
+    setConfirmedExperiences(experiences);
   }, []);
 
   const refreshSession = useCallback(async () => {

@@ -29,7 +29,9 @@ never confused with real data:
   API. Quick Build paste import, the guided interview, profile,
   voice transcription and synthesis, and resume generation run
   against the real backend, and confirmed facts are saved to your
-  career profile. Before sign-in, only the login screen is shown.
+  career profile. A new live interview opens with the coach asking
+  the first question; a resumed one continues where it left off.
+  Before sign-in, only the login screen is shown.
   Quick Build imports work experience only; education, training,
   languages, and skills sections stay local for now.
 

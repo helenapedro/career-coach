@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Briefcase, Check, Pencil, Trash2 } from "lucide-react";
 import {
   FACT_ORDER,
+  responsibilityBullets,
   type ConfirmedExperience,
   type FactKey,
 } from "../types";
@@ -142,9 +143,19 @@ export function ExperienceGroup({
                 ) : (
                   experience[key] ? (
                     <>
-                      <p className="mt-0.5 whitespace-pre-line break-words text-sm">
-                        {experience[key]}
-                      </p>
+                      {key === "responsibilities" ? (
+                        <ul className="mt-0.5 list-disc space-y-1 break-words pl-5 text-sm">
+                          {responsibilityBullets(
+                            experience[key] as string,
+                          ).map((bullet) => (
+                            <li key={bullet}>{bullet}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-0.5 whitespace-pre-line break-words text-sm">
+                          {experience[key]}
+                        </p>
+                      )}
                       <p className="mt-1.5 flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">
                           <Check className="h-3 w-3" aria-hidden />
