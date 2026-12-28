@@ -24,6 +24,11 @@ const SECTION_KEYS: Record<
 };
 
 interface ExtraSectionsProps {
+  /**
+   * Real mode: name edits and extra sections have no endpoint yet,
+   * so they stay in this session and the panel says so.
+   */
+  localOnly?: boolean;
   candidateName: string | null;
   onCandidateName: (name: string | null) => void;
   sections: ExtraSections;
@@ -38,6 +43,7 @@ interface ExtraSectionsProps {
  * place every other fact is.
  */
 export function ExtraSectionsPanel({
+  localOnly = false,
   candidateName,
   onCandidateName,
   sections,
@@ -73,6 +79,14 @@ export function ExtraSectionsPanel({
         title={t("profile.candidateName")}
         body={t("profile.candidateNameBody")}
       >
+        {localOnly && (
+          <p
+            data-testid="profile-local-only"
+            className="mb-3 text-xs leading-relaxed text-muted-foreground"
+          >
+            {t("profile.localOnlyNote")}
+          </p>
+        )}
         <div>
           <label className="block text-[13px] font-semibold">
             {t("profile.candidateName")}

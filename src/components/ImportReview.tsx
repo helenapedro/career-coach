@@ -10,10 +10,18 @@ import {
   importWarnings,
   type ImportWarningKind,
 } from "../services/confidence";
+import type { ImportFieldErrors } from "../services/textImport";
 
 interface ImportReviewProps {
   payload: ImportPayload;
   onChange: (payload: ImportPayload) => void;
+  /**
+   * Real mode: the backend import returns work experiences only, so
+   * the name and tagline fields (which would not be saved) are hidden.
+   */
+  hideIdentity?: boolean;
+  /** Backend confirmation errors, keyed "index:factKey". */
+  fieldErrors?: ImportFieldErrors;
 }
 
 const WARNING_KEYS: Record<ImportWarningKind, TranslationKey> = {
@@ -21,7 +29,9 @@ const WARNING_KEYS: Record<ImportWarningKind, TranslationKey> = {
   longTitle: "quick.warnLongTitle",
   fragmentEmployer: "quick.warnFragmentEmployer",
   missingEmployer: "quick.warnMissingEmployer",
+  missingTitle: "quick.warnMissingTitle",
   missingDates: "quick.warnMissingDates",
+  missingResponsibilities: "quick.warnMissingResponsibilities",
 };
 
 const SECTION_KEYS: Record<ExtraSectionKind, TranslationKey> = {
@@ -42,10 +52,15 @@ const inputClass =
  * sections, and fragment-looking fields are visible and fixable
  * before anything enters the profile.
  */
-export function ImportReview({ payload, onChange }: ImportReviewProps) {
+export function ImportReview({
+  payload,
+  onChange,
+  hideIdentity = false,
+  fieldErrors = {},
+}: ImportReviewProps) {
   const { t } = useLanguage();
   const warnings = importWarnings(
-    payload.name,
+    hideIdentity ? "known" : payload.name,
     payload.experiences,
     payload.titleShortened,
   );
@@ -59,11 +74,28 @@ export function ImportReview({ payload, onChange }: ImportReviewProps) {
     onChange({ ...payload, experiences });
   };
 
+  const fieldError = (index: number, fact: FactKey) =>
+    fieldErrors[`${index}:${fact}`];
+
+  const errorNote = (index: number, fact: FactKey) => {
+    const message = fieldError(index, fact);
+    return message ? (
+      <span
+        role="alert"
+        data-testid={`import-error-${index}-${fact}`}
+        className="mt-1.5 block text-[13px] font-medium text-red-700"
+      >
+        {message}
+      </span>
+    ) : null;
+  };
+
   const field = (
     label: string,
     value: string,
     onValue: (value: string) => void,
     testId: string,
+    error?: string,
   ) => (
     <label className="block text-[13px] font-semibold">
       {label}
@@ -71,9 +103,29 @@ export function ImportReview({ payload, onChange }: ImportReviewProps) {
         value={value}
         onChange={(event) => onValue(event.target.value)}
         data-testid={testId}
-        className={inputClass}
+        aria-invalid={error ? true : undefined}
+        className={`${inputClass} ${error ? "border-red-500" : ""}`}
       />
     </label>
+  );
+
+  const experienceField = (
+    index: number,
+    fact: FactKey,
+    label: string,
+    value: string,
+    testId: string,
+  ) => (
+    <div>
+      {field(
+        label,
+        value,
+        (next) => setExperience(index, fact, next),
+        testId,
+        fieldError(index, fact),
+      )}
+      {errorNote(index, fact)}
+    </div>
   );
 
   return (
@@ -103,6 +155,7 @@ export function ImportReview({ payload, onChange }: ImportReviewProps) {
         </ul>
       )}
 
+      {!hideIdentity && (
       <div className="grid gap-3 sm:grid-cols-2">
         {field(
           t("quick.name"),
@@ -117,6 +170,7 @@ export function ImportReview({ payload, onChange }: ImportReviewProps) {
           "import-tagline",
         )}
       </div>
+      )}
 
       {payload.experiences.map((experience, index) => (
         <fieldset
@@ -125,28 +179,32 @@ export function ImportReview({ payload, onChange }: ImportReviewProps) {
           data-testid={`import-experience-${index}`}
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            {field(
+            {experienceField(
+              index,
+              "jobTitle",
               t("fact.jobTitle"),
               experience.jobTitle ?? "",
-              (value) => setExperience(index, "jobTitle", value),
               `import-title-${index}`,
             )}
-            {field(
+            {experienceField(
+              index,
+              "employer",
               t("fact.employer"),
               experience.employer ?? "",
-              (value) => setExperience(index, "employer", value),
               `import-employer-${index}`,
             )}
-            {field(
+            {experienceField(
+              index,
+              "startDate",
               t("fact.startDate"),
               experience.startDate ?? "",
-              (value) => setExperience(index, "startDate", value),
               `import-start-${index}`,
             )}
-            {field(
+            {experienceField(
+              index,
+              "endDate",
               t("fact.endDate"),
               experience.endDate ?? "",
-              (value) => setExperience(index, "endDate", value),
               `import-end-${index}`,
             )}
           </div>
@@ -159,9 +217,32 @@ export function ImportReview({ payload, onChange }: ImportReviewProps) {
               }
               rows={4}
               data-testid={`import-responsibilities-${index}`}
-              className={inputClass}
+              aria-invalid={
+                fieldError(index, "responsibilities") ? true : undefined
+              }
+              className={`${inputClass} ${
+                fieldError(index, "responsibilities") ? "border-red-500" : ""
+              }`}
             />
           </label>
+          {errorNote(index, "responsibilities")}
+          {payload.experiences.length > 1 && (
+            <button
+              type="button"
+              data-testid={`import-remove-${index}`}
+              onClick={() =>
+                onChange({
+                  ...payload,
+                  experiences: payload.experiences.filter(
+                    (_, i) => i !== index,
+                  ),
+                })
+              }
+              className="mt-3 rounded-lg border bg-card px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-accent"
+            >
+              {t("quick.removeExperience")}
+            </button>
+          )}
         </fieldset>
       ))}
 

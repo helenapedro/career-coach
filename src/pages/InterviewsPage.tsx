@@ -8,6 +8,7 @@ import { detectGaps } from "../services/gaps";
 import { PageHeader } from "../components/PageHeader";
 import { DepthControl } from "../components/DepthControl";
 import { QuickBuild } from "../components/QuickBuild";
+import { RealQuickBuild } from "../components/RealQuickBuild";
 import { ChatPanel } from "../components/ChatPanel";
 import { ResumePreview } from "../components/ResumePreview";
 import { PreviewModal } from "../components/PreviewModal";
@@ -134,23 +135,19 @@ export function InterviewsPage({
             >
               {t("real.loading")}
             </p>
-          ) : depth === "quick" && mode === "real" ? (
-            <section className="rounded-2xl border bg-card p-6 shadow-sm">
-              <h2 className="text-[15px] font-semibold">
-                {t("real.quickUnavailableTitle")}
-              </h2>
-              <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
-                {t("real.quickUnavailableBody")}
-              </p>
-              <button
-                type="button"
-                data-testid="real-go-guided"
-                onClick={() => onDepthChange("guided")}
-                className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-              >
-                {t("real.goGuided")}
-              </button>
-            </section>
+          ) : depth === "quick" &&
+            mode === "real" &&
+            interview.importText &&
+            interview.confirmTextImport &&
+            interview.refreshProfile ? (
+            <RealQuickBuild
+              hasDraft={experiences.length > 0}
+              importText={interview.importText}
+              confirmTextImport={interview.confirmTextImport}
+              refreshProfile={interview.refreshProfile}
+              onGoGuided={() => onDepthChange("guided")}
+              onSeeDraft={() => onNavigate("resumes")}
+            />
           ) : depth === "quick" ? (
             <QuickBuild
               hasDraft={experiences.length > 0}

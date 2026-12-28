@@ -88,6 +88,23 @@ export interface InterviewState {
   listenToMessage?: (text: string) => void;
   /** Real mode only: record-then-transcribe via the API. */
   transcribeRecording?: (audio: Blob, filename: string) => Promise<string>;
+  /**
+   * Real mode only: Quick Build text import against the backend.
+   * The idempotency key is stable per paste attempt; confirming
+   * refreshes the profile so experiences show solid everywhere.
+   */
+  importText?: (
+    text: string,
+    idempotencyKey: string,
+  ) => Promise<import("../services/apiTypes").CareerTextImportResponse>;
+  confirmTextImport?: (
+    importId: string,
+    experiences: Facts[],
+  ) => Promise<
+    import("../services/apiTypes").CareerTextImportConfirmationResponse
+  >;
+  /** Real mode only: re-read the confirmed profile from the backend. */
+  refreshProfile?: () => Promise<void>;
   /** Real mode only: backend resume generation state and trigger. */
   generation?: {
     status: "idle" | "PENDING" | "PROCESSING" | "DONE" | "FAILED";

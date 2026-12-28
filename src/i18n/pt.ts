@@ -271,9 +271,9 @@ export const pt: Record<TranslationKey, string> = {
   "quick.warnFragmentEmployer":
     "Esta empresa parece um fragmento de frase, não uma organização. Corrija-a, ou apague-a e adicione depois.",
   "quick.warnMissingEmployer":
-    "Não foi encontrada empresa para esta função. Adicione-a agora, ou confirme e responda a uma pergunta depois.",
+    "Não foi encontrada empresa para esta função. Adicione-a antes de confirmar.",
   "quick.warnMissingDates":
-    "Sem datas legíveis para esta função. Confirme agora e adicione-as com duas perguntas depois, ou escreva-as aqui.",
+    "Sem datas legíveis para esta função. Escreva um mês e ano para o início e o fim antes de confirmar.",
   "quick.langBannerPt":
     "Isto parece português. Mudar a interface para PT?",
   "quick.langBannerEn":
@@ -317,9 +317,6 @@ export const pt: Record<TranslationKey, string> = {
   "auth.errorGeneric": "O início de sessão falhou. {message}",
   "auth.sessionExpired":
     "A sua sessão expirou. Inicie sessão novamente para continuar.",
-  "real.quickUnavailableTitle": "O Quick Build por colagem é só do modo Demo",
-  "real.quickUnavailableBody":
-    "A API real ainda não tem um endpoint de importação por texto colado. No modo real, construa o perfil com a entrevista Guided. A importação a partir de um currículo já em My Resumes fica, por agora, no site de produção.",
   "real.goGuided": "Começar a entrevista Guided",
   "real.loading": "A carregar o seu perfil real...",
   "real.errorTitle": "Algo correu mal",
@@ -346,4 +343,40 @@ export const pt: Record<TranslationKey, string> = {
   "error.unauthorized":
     "A sua sessão expirou. Inicie sessão novamente para continuar.",
   "error.generic": "{message}",
+  "quick.warnMissingTitle":
+    "Não foi encontrado cargo para esta função. Adicione-o antes de confirmar.",
+  "quick.warnMissingResponsibilities":
+    "Não foram encontradas responsabilidades para esta função. Adicione uma ou duas frases antes de confirmar.",
+  "quick.removeExperience": "Remover esta experiência",
+  "quick.realNote":
+    "No modo real, isto importa apenas experiência profissional. Educação, formação, línguas e competências ainda não são guardadas.",
+  "quick.importing": "A ler o seu texto...",
+  "quick.confirming": "A guardar no seu perfil...",
+  "quick.waitingImport": "Ainda a processar essa importação, um momento...",
+  "quick.tooLong":
+    "Esse texto tem mais de 30000 caracteres. Encurte-o e tente novamente.",
+  "quick.emptyTitle": "Não foi encontrada experiência profissional nesse texto",
+  "quick.emptyBody":
+    "Não encontrámos nenhuma função para rever, por isso nada foi adicionado. Tente colar o texto do seu currículo, ou construa o perfil com a entrevista Guided.",
+  "quick.doneTitle": "Guardado no seu perfil",
+  "quick.doneBody":
+    "{count} experiência(s) confirmada(s). Já fazem parte do seu perfil profissional e do seu rascunho.",
+  "quick.doneSkipped":
+    "{count} duplicada(s) já estavam no seu perfil e foram ignoradas.",
+  "quick.doneAlready":
+    "Esta importação já tinha sido confirmada, por isso o seu perfil já a inclui.",
+  "quick.seeDraft": "Ver o meu rascunho",
+  "quick.pasteMore": "Colar mais experiência",
+  "quick.errorAgent":
+    "O serviço de importação não conseguiu ler esse texto agora. Tente novamente daqui a pouco.",
+  "quick.errorInvalid":
+    "Não foi possível importar esse texto. Verifique-o e tente novamente.",
+  "quick.errorNotFound":
+    "Essa importação não foi encontrada. Cole o texto novamente para recomeçar.",
+  "quick.errorInProgress":
+    "Essa importação ainda está a ser processada. Aguarde um momento e tente novamente.",
+  "quick.errorFixFields":
+    "Alguns campos precisam de correção antes de guardar. Estão assinalados abaixo.",
+  "profile.localOnlyNote":
+    "No modo real, as alterações ao nome e as secções de educação, formação, línguas e competências ficam apenas nesta sessão. Ainda não são guardadas na sua conta.",
 };
