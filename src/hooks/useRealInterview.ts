@@ -106,6 +106,21 @@ export function useRealInterview(
       };
       setFacts(factsFromApi(detail.facts));
       const loaded = messagesFromSession(detail, () => nextId.current++);
+      // The backend waits for the user to speak first, so the opening
+      // question is added here. Deriving it on every refresh keeps it
+      // in the thread after the first answer.
+      const firstRole = detail.messages[0]?.role;
+      if (!firstRole || firstRole === "USER") {
+        loaded.unshift({
+          id: nextId.current++,
+          role: "coach",
+          kind: "text",
+          textKey:
+            historyPrefixRef.current.length > 0
+              ? "question.employerNext"
+              : "question.employer",
+        });
+      }
       if (detail.status === "COMPLETED" && !detail.pendingProposal) {
         loaded.push({ id: nextId.current++, role: "coach", kind: "confirmed" });
       }
@@ -289,18 +304,7 @@ export function useRealInterview(
         };
         setPhase("asking");
         setFacts(emptyFacts());
-        const detail = await refreshSession();
-        if (detail && detail.messages.length === 0) {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: nextId.current++,
-              role: "coach",
-              kind: "text",
-              textKey: "question.employerNext",
-            },
-          ]);
-        }
+        await refreshSession();
       } catch (error) {
         showError(error);
       } finally {

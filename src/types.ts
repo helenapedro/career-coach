@@ -143,10 +143,19 @@ export type NewMessage = DistributiveOmit<Message, "id">;
 
 export type InterviewPhase = "asking" | "proposal" | "confirmed";
 
-/** Splits a free-text responsibilities answer into bullet lines. */
+/**
+ * Splits a free-text responsibilities answer into bullet lines. List
+ * markers already in the text (the API sends "- " lines) are dropped,
+ * since every renderer draws its own bullet.
+ */
 export function responsibilityBullets(value: string): string[] {
   return value
     .split(/\n|;|(?<=[.!?])\s+/)
-    .map((part) => part.trim().replace(/[.!?]+$/, ""))
+    .map((part) =>
+      part
+        .trim()
+        .replace(/^[-*•–]\s+/, "")
+        .replace(/[.!?]+$/, ""),
+    )
     .filter((part) => part.length > 0);
 }
