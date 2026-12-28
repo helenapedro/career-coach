@@ -37,13 +37,20 @@ import { importExperienceToApi } from "../services/textImport";
  * the profile displayName until the user edits it locally.
  */
 export function useRealInterview(
-  enabled: boolean,
+  /** Signed-in account, or null when Real mode is off or signed out. */
+  accountEmail: string | null,
   events: InterviewEvents = {},
 ): InterviewState {
+  const enabled = accountEmail !== null;
   const { language, t } = useLanguage();
   const nextId = useRef(1);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // An answer refused with a 401 survives the login screen. It keeps
+  // its author, so another account never sees it.
+  const [unsent, setUnsent] = useState<{ email: string; text: string } | null>(
+    null,
+  );
   const [confirmedExperiences, setConfirmedExperiences] = useState<
     ConfirmedExperience[]
   >([]);
@@ -158,6 +165,9 @@ export function useRealInterview(
     if (!enabled) return;
     let cancelled = false;
     historyPrefixRef.current = [];
+    // Errors from before this sign-in, such as the expired session
+    // itself, no longer apply.
+    setErrorMessage(null);
     setLoading(true);
     void (async () => {
       try {
@@ -249,8 +259,10 @@ export function useRealInterview(
         ...prev,
         { id: nextId.current++, role: "user", kind: "text", text },
       ]);
+      setUnsent(null);
       setTyping(true);
       void (async () => {
+        let delivered = false;
         try {
           if (editingRef.current && proposalRef.current) {
             const edited = {
@@ -262,8 +274,17 @@ export function useRealInterview(
             return;
           }
           await careerApi.submitTurn(session.id, text, session.version);
+          delivered = true;
           await refreshSession();
         } catch (error) {
+          if (
+            !delivered &&
+            accountEmail &&
+            error instanceof ApiError &&
+            error.status === 401
+          ) {
+            setUnsent({ email: accountEmail, text });
+          }
           showError(error);
           await refreshSession().catch(() => undefined);
         } finally {
@@ -271,7 +292,7 @@ export function useRealInterview(
         }
       })();
     },
-    [decide, events, refreshSession, showError, typing],
+    [accountEmail, decide, events, refreshSession, showError, typing],
   );
 
   const editFact = useCallback((fact: FactKey) => {
@@ -318,6 +339,7 @@ export function useRealInterview(
     // Start over cancels the current session and opens a fresh one.
     const session = sessionRef.current;
     historyPrefixRef.current = [];
+    setUnsent(null);
     setTyping(true);
     void (async () => {
       try {
@@ -545,6 +567,8 @@ export function useRealInterview(
     refreshProfile,
     errorMessage,
     clearError: () => setErrorMessage(null),
+    unsentAnswer: unsent && unsent.email === accountEmail ? unsent.text : null,
+    discardUnsentAnswer: () => setUnsent(null),
     loading,
     rejectProposal: () => void decide("REJECT"),
     listenToMessage,

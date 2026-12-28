@@ -221,6 +221,8 @@ export function ChatPanel({ interview, onNavigate }: ChatPanelProps) {
         disabled={phase !== "asking" || typing}
         onSubmit={interview.submitAnswer}
         onTranscribeRecording={interview.transcribeRecording}
+        restoredDraft={interview.unsentAnswer}
+        onDraftEdited={interview.discardUnsentAnswer}
       />
     </section>
   );

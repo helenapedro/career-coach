@@ -12,15 +12,21 @@ interface ComposerProps {
    * Absent in Demo mode, where browser dictation is used instead.
    */
   onTranscribeRecording?: (audio: Blob, filename: string) => Promise<string>;
+  /** Text to start with: an answer that could not be sent earlier. */
+  restoredDraft?: string | null;
+  /** Called when the user types, after which the draft is theirs. */
+  onDraftEdited?: () => void;
 }
 
 export function Composer({
   disabled,
   onSubmit,
   onTranscribeRecording,
+  restoredDraft,
+  onDraftEdited,
 }: ComposerProps) {
   const { language, t } = useLanguage();
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(restoredDraft ?? "");
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -99,7 +105,9 @@ export function Composer({
           data-testid="composer-input"
           value={shownDraft}
           onChange={(event) => {
-            if (!interim) setDraft(event.target.value);
+            if (interim) return;
+            setDraft(event.target.value);
+            onDraftEdited?.();
           }}
           placeholder={
             transcribing
