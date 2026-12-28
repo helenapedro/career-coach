@@ -21,10 +21,11 @@ import type {
  * binary fetch for synthesized speech.
  */
 
-const DEFAULT_API_BASE_URL = "https://resumefeedback-api.hmpedro.com";
+// No API host is committed: Real mode reads the base URL from the
+// local .env (see .env.example). Unset means same-origin relative
+// calls, which fail visibly until .env is configured.
 const rawBase =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
-  DEFAULT_API_BASE_URL;
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
 export const API_BASE_URL = rawBase.replace(/\/+$/, "").replace(/\/api$/, "");
 
 const TOKEN_KEY = "career-coach-token";

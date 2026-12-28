@@ -58,6 +58,13 @@ export function useRealInterview(
   const { logActivity, touchProfile } = profile;
 
   const sessionRef = useRef<{ id: string; version: number } | null>(null);
+  // Conversation history from earlier experience cycles. The backend
+  // runs one session per experience, but that is an implementation
+  // detail: adding another experience continues the same thread, so
+  // earlier messages stay visible in front of the new session's.
+  const historyPrefixRef = useRef<Message[]>([]);
+  const messagesRef = useRef<Message[]>([]);
+  messagesRef.current = messages;
   const proposalRef = useRef<{ id: string; facts: Facts } | null>(null);
   const editingRef = useRef<FactKey | null>(null);
   const pollRef = useRef<number | null>(null);
@@ -91,7 +98,7 @@ export function useRealInterview(
       if (detail.status === "COMPLETED" && !detail.pendingProposal) {
         loaded.push({ id: nextId.current++, role: "coach", kind: "confirmed" });
       }
-      setMessages(loaded);
+      setMessages([...historyPrefixRef.current, ...loaded]);
       if (detail.pendingProposal) {
         proposalRef.current = {
           id: detail.pendingProposal.proposalId,
@@ -112,8 +119,10 @@ export function useRealInterview(
   }, []);
 
   const refreshSession = useCallback(async () => {
-    if (!sessionRef.current) return;
-    applySession(await careerApi.getSession(sessionRef.current.id));
+    if (!sessionRef.current) return null;
+    const detail = await careerApi.getSession(sessionRef.current.id);
+    applySession(detail);
+    return detail;
   }, [applySession]);
 
   // Initial load: profile plus the current session. Creating a
@@ -121,6 +130,7 @@ export function useRealInterview(
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
+    historyPrefixRef.current = [];
     setLoading(true);
     void (async () => {
       try {
@@ -184,7 +194,7 @@ export function useRealInterview(
         if (decision !== "REJECT") {
           setPhase("confirmed");
           setMessages((prev) =>
-            prev.some((message) => message.kind === "confirmed")
+            prev[prev.length - 1]?.kind === "confirmed"
               ? prev
               : [
                   ...prev,
@@ -252,6 +262,11 @@ export function useRealInterview(
   }, []);
 
   const addAnotherExperience = useCallback(() => {
+    // Keep the whole conversation: snapshot it as the history prefix,
+    // open the next backend session behind the scenes, and have the
+    // coach ask for the next company in the same thread. No blank
+    // restart, no session-ended screen.
+    historyPrefixRef.current = [...messagesRef.current];
     setTyping(true);
     void (async () => {
       try {
@@ -261,7 +276,19 @@ export function useRealInterview(
           version: session.sessionVersion,
         };
         setPhase("asking");
-        await refreshSession();
+        setFacts(emptyFacts());
+        const detail = await refreshSession();
+        if (detail && detail.messages.length === 0) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: nextId.current++,
+              role: "coach",
+              kind: "text",
+              textKey: "question.employerNext",
+            },
+          ]);
+        }
       } catch (error) {
         showError(error);
       } finally {
@@ -274,6 +301,7 @@ export function useRealInterview(
     // Confirmed experiences live on the server and are not wiped.
     // Start over cancels the current session and opens a fresh one.
     const session = sessionRef.current;
+    historyPrefixRef.current = [];
     setTyping(true);
     void (async () => {
       try {

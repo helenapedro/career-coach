@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { Maximize2, ShieldCheck } from "lucide-react";
 import type { Depth, Facts, ImportPayload, Mode, View } from "../types";
 import type { InterviewState } from "../hooks/useInterview";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -10,6 +10,7 @@ import { DepthControl } from "../components/DepthControl";
 import { QuickBuild } from "../components/QuickBuild";
 import { ChatPanel } from "../components/ChatPanel";
 import { ResumePreview } from "../components/ResumePreview";
+import { PreviewModal } from "../components/PreviewModal";
 
 interface InterviewsPageProps {
   interview: InterviewState;
@@ -37,6 +38,7 @@ export function InterviewsPage({
 }: InterviewsPageProps) {
   const { language, t } = useLanguage();
   const [tab, setTab] = useState<"chat" | "preview">("chat");
+  const [previewExpanded, setPreviewExpanded] = useState(false);
   // Dot on the Preview tab when the draft changes while in Chat.
   const [previewUpdated, setPreviewUpdated] = useState(false);
   const seenSignature = useRef<string | null>(null);
@@ -123,7 +125,7 @@ export function InterviewsPage({
         ))}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_500px]">
         <div className={tab === "preview" ? "hidden xl:block" : ""}>
           {interview.loading ? (
             <p
@@ -165,22 +167,49 @@ export function InterviewsPage({
           )}
         </div>
         <div className={tab === "chat" ? "hidden xl:block" : ""}>
-          <ResumePreview
-            experiences={experiences}
-            name={interview.candidateName}
-            tagline={interview.tagline}
-            sections={interview.extraSections}
-            docLanguage={interview.contentLanguage}
-            summary={summary}
-            gaps={gaps}
-            pending={pending}
-            baseSize={8.5}
-          />
+          <div className="relative">
+            <ResumePreview
+              experiences={experiences}
+              name={interview.candidateName}
+              tagline={interview.tagline}
+              sections={interview.extraSections}
+              docLanguage={interview.contentLanguage}
+              summary={summary}
+              gaps={gaps}
+              pending={pending}
+              baseSize={12}
+            />
+            <button
+              type="button"
+              data-testid="preview-expand"
+              aria-label={t("preview.expand")}
+              title={t("preview.expand")}
+              onClick={() => setPreviewExpanded(true)}
+              className="absolute right-3 top-3 rounded-lg border bg-white/95 p-2.5 text-slate-700 shadow-sm transition-colors hover:bg-accent"
+            >
+              <Maximize2 className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
           <p className="mt-3 px-1 text-xs leading-relaxed text-muted-foreground">
             {t("preview.liveNote")} {t("control.body")}
           </p>
         </div>
       </div>
+      {previewExpanded && (
+        <PreviewModal
+          preview={{
+            experiences,
+            name: interview.candidateName,
+            tagline: interview.tagline,
+            sections: interview.extraSections,
+            docLanguage: interview.contentLanguage,
+            summary,
+            gaps,
+            pending,
+          }}
+          onClose={() => setPreviewExpanded(false)}
+        />
+      )}
     </>
   );
 }

@@ -227,6 +227,10 @@ export const pt: Record<TranslationKey, string> = {
     "O seu rascunho aparece aqui enquanto constrói, antes de qualquer versão final.",
   "preview.liveNote":
     "Rascunho ao vivo. Os blocos a tracejado ainda estão a ser recolhidos e solidificam quando confirmar.",
+  "preview.expand": "Expandir pré-visualização",
+  "preview.close": "Fechar pré-visualização",
+  "preview.zoomIn": "Aumentar zoom",
+  "preview.zoomOut": "Diminuir zoom",
   "interviews.tabChat": "Conversa",
   "interviews.tabPreview": "Pré-visualização",
   "profile.importedFromResume": "Importado do seu currículo · {date}",

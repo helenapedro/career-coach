@@ -12,7 +12,7 @@ import { en, type TranslationKey } from "../i18n/en";
 import { pt } from "../i18n/pt";
 import { gapsForExperience, type Gap, type GapKind } from "../services/gaps";
 
-interface ResumePreviewProps {
+export interface ResumePreviewProps {
   experiences: ConfirmedExperience[];
   /** Candidate name for the header; null shows an honest placeholder. */
   name?: string | null;
@@ -37,6 +37,8 @@ interface ResumePreviewProps {
   pending?: Facts | null;
   /** Base font size in px; the sheet scales from it in em units. */
   baseSize?: number;
+  /** Sheet max width in px; the expanded view zooms past 760. */
+  maxWidth?: number;
 }
 
 const GAP_MARKERS: Partial<Record<GapKind, TranslationKey>> = {
@@ -72,6 +74,7 @@ export function ResumePreview({
   gaps = [],
   pending = null,
   baseSize = 14,
+  maxWidth = 760,
 }: ResumePreviewProps) {
   const { t } = useLanguage();
   const doc = docLanguage === "pt" ? pt : docLanguage === "en" ? en : null;
@@ -126,7 +129,10 @@ export function ResumePreview({
   );
 
   return (
-    <div className="mx-auto w-full max-w-[760px] [container-type:inline-size]">
+    <div
+      className="mx-auto w-full [container-type:inline-size]"
+      style={{ maxWidth }}
+    >
     <div
       data-testid="resume-preview"
       // True document scaling: the sheet is designed at 760px wide,

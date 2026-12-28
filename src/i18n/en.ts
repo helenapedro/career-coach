@@ -226,6 +226,10 @@ export const en = {
     "Your draft will appear here as you build, before anything is final.",
   "preview.liveNote":
     "Live draft. Dashed blocks are still being collected and solidify when you confirm.",
+  "preview.expand": "Expand preview",
+  "preview.close": "Close preview",
+  "preview.zoomIn": "Zoom in",
+  "preview.zoomOut": "Zoom out",
   "interviews.tabChat": "Chat",
   "interviews.tabPreview": "Preview",
   "profile.importedFromResume": "Imported from your resume · {date}",

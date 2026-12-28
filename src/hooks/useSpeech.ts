@@ -65,7 +65,9 @@ export function speak(text: string, language: Language): void {
 }
 
 interface RecognitionResultEvent {
-  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+  results: ArrayLike<
+    ArrayLike<{ transcript: string }> & { isFinal?: boolean }
+  >;
 }
 
 interface Recognition {
@@ -130,4 +132,60 @@ export function useDictation(
   }, [language, listening]);
 
   return { supported, listening, toggle };
+}
+
+/**
+ * Live interim transcript while recording in Real mode. The browser
+ * speech recognizer shows words as they are spoken, so the user is
+ * not talking into the void; when recording stops, the provider
+ * transcript from the API replaces this interim text in the composer
+ * for review. Never auto-sent. Silent fallback: when recognition is
+ * unavailable or errors, interim stays empty and recording proceeds
+ * exactly as before.
+ */
+export function useInterimTranscript(language: Language) {
+  const [supported] = useState(() => recognitionConstructor() !== null);
+  const [interim, setInterim] = useState("");
+  const recognitionRef = useRef<Recognition | null>(null);
+
+  useEffect(() => {
+    return () => recognitionRef.current?.stop();
+  }, []);
+
+  const start = useCallback(() => {
+    const Ctor = recognitionConstructor();
+    if (!Ctor) return;
+    try {
+      const recognition = new Ctor();
+      recognition.lang = SPEECH_LOCALES[language];
+      recognition.interimResults = true;
+      recognition.continuous = true;
+      recognition.onresult = (event) => {
+        let text = "";
+        for (let i = 0; i < event.results.length; i++) {
+          text += event.results[i]?.[0]?.transcript ?? "";
+        }
+        setInterim(text.trim());
+      };
+      recognition.onerror = () => undefined;
+      recognition.onend = () => undefined;
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      // Recognition is a progressive enhancement; recording continues.
+    }
+  }, [language]);
+
+  const stop = useCallback(() => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // Already stopped.
+    }
+    recognitionRef.current = null;
+  }, []);
+
+  const clear = useCallback(() => setInterim(""), []);
+
+  return { supported, interim, start, stop, clear };
 }

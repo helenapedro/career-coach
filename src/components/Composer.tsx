@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Mic, Paperclip, SendHorizontal } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
-import { useDictation } from "../hooks/useSpeech";
+import { useDictation, useInterimTranscript } from "../hooks/useSpeech";
 
 interface ComposerProps {
   disabled: boolean;
@@ -27,6 +27,9 @@ export function Composer({
   const dictation = useDictation(language, (transcript) => {
     setDraft((prev) => (prev ? `${prev} ${transcript}` : transcript));
   });
+  // Real mode only: interim words while recording, replaced by the
+  // provider transcript when recording stops. Demo is unchanged.
+  const interimSpeech = useInterimTranscript(language);
 
   const toggleRecording = async () => {
     if (!onTranscribeRecording || transcribing) return;
@@ -43,6 +46,7 @@ export function Composer({
       recorder.ondataavailable = (event) => chunks.push(event.data);
       recorder.onstop = () => {
         stream.getTracks().forEach((track) => track.stop());
+        interimSpeech.stop();
         setRecording(false);
         const type = recorder.mimeType.split(";")[0] || "audio/webm";
         const blob = new Blob(chunks, { type });
@@ -50,17 +54,19 @@ export function Composer({
         setTranscribing(true);
         void onTranscribeRecording(blob, `recording.${extension}`)
           .then((transcript) => {
+            interimSpeech.clear();
             if (transcript.trim()) {
               setDraft((prev) =>
                 prev ? `${prev} ${transcript.trim()}` : transcript.trim(),
               );
             }
           })
-          .catch(() => undefined)
+          .catch(() => interimSpeech.clear())
           .finally(() => setTranscribing(false));
       };
       recorderRef.current = recorder;
       recorder.start();
+      interimSpeech.start();
       setRecording(true);
     } catch {
       setRecording(false);
@@ -71,6 +77,13 @@ export function Composer({
   const micSupported = onTranscribeRecording
     ? typeof MediaRecorder !== "undefined"
     : dictation.supported;
+
+  const interim = onTranscribeRecording ? interimSpeech.interim : "";
+  const shownDraft = interim
+    ? draft
+      ? `${draft} ${interim}`
+      : interim
+    : draft;
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -83,8 +96,11 @@ export function Composer({
     <form onSubmit={handleSubmit} className="border-t px-3 py-3.5 sm:px-4 md:px-6">
       <div className="flex items-center gap-2 rounded-xl border bg-background px-2 py-1.5 focus-within:ring-2 focus-within:ring-ring/40">
         <input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          data-testid="composer-input"
+          value={shownDraft}
+          onChange={(event) => {
+            if (!interim) setDraft(event.target.value);
+          }}
           placeholder={
             transcribing
               ? t("real.transcribing")
