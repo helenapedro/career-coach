@@ -26,8 +26,8 @@ type Stage = "paste" | "review" | "fallback";
  * a dismissible banner offers to switch; the summary follows the
  * content either way. When nothing structured can be read, the
  * fallback asks only for name, job title, and employer inline,
- * keeping the pasted text as the responsibilities and any sections
- * that were read. Gaps the text leaves behind become Guided Build
+ * keeping the rest of the pasted text as the responsibilities and any
+ * sections that were read. Gaps the text leaves behind become Guided Build
  * offers on the draft, never invented content.
  */
 export function QuickBuild({ hasDraft, onImport }: QuickBuildProps) {
@@ -59,7 +59,7 @@ export function QuickBuild({ hasDraft, onImport }: QuickBuildProps) {
           ...emptyFacts(),
           employer: fallbackEmployer.trim() || null,
           jobTitle: fallbackTitle.trim() || null,
-          responsibilities: text.trim() || null,
+          responsibilities: payload.leftover || null,
         },
       ],
     });

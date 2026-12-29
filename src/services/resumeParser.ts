@@ -125,6 +125,7 @@ interface StructuredResult {
   tagline: string | null;
   experiences: Facts[];
   sections: ImportPayload["sections"];
+  leftover: string;
 }
 
 /** Structured-resume parsing: headers, date lines, bullets, sections. */
@@ -139,7 +140,8 @@ function parseStructured(text: string, language: Language): StructuredResult {
   let bullets: string[] = [];
   let section: ExtraSectionKind | "experience" | "ignore" | null = null;
 
-  const { name } = lines.length > 0 ? extractName(lines[0]) : { name: null };
+  const { name, remainder } = extractName(lines[0] ?? "");
+  const leftover: string[] = [];
   let tagline: string | null = null;
 
   const flushBullets = () => {
@@ -162,6 +164,8 @@ function parseStructured(text: string, language: Language): StructuredResult {
       sections[section].push(line.replace(BULLET, "").trim());
       return;
     }
+    const unplaced = index === 0 ? remainder : line;
+    if (unplaced) leftover.push(unplaced);
     if (section === "ignore") return;
 
     const range = line.match(DATE_RANGE);
@@ -217,6 +221,7 @@ function parseStructured(text: string, language: Language): StructuredResult {
       (experience) => experience.jobTitle || experience.employer,
     ),
     sections,
+    leftover: leftover.join("\n"),
   };
 }
 

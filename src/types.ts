@@ -134,6 +134,8 @@ export interface ImportPayload {
   contentLanguage: Language | null;
   /** True when a long role sentence was shortened into a job title. */
   titleShortened: boolean;
+  /** Pasted text minus the name, headings, and section entries. */
+  leftover?: string;
 }
 
 /** One entry in the profile activity list, newest first. */

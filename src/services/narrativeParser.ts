@@ -123,6 +123,8 @@ export interface NarrativeResult {
   experiences: Facts[];
   sections: ExtraSections;
   titleShortened: boolean;
+  /** Unlabeled text before the first section, without the name. */
+  leftover: string;
 }
 
 /**
@@ -138,6 +140,7 @@ export function parseNarrative(text: string): NarrativeResult | null {
 
   const { name, remainder } = extractName(lines[0]);
   const buckets = new Map<SectionKind, string[]>();
+  const leftover = remainder ? [remainder] : [];
   let current: SectionKind | null = null;
 
   for (const line of lines.slice(1)) {
@@ -150,6 +153,8 @@ export function parseNarrative(text: string): NarrativeResult | null {
       buckets.set(kind, bucket);
     } else if (current) {
       buckets.get(current)?.push(line);
+    } else {
+      leftover.push(line);
     }
   }
 
@@ -197,5 +202,12 @@ export function parseNarrative(text: string): NarrativeResult | null {
     });
   }
 
-  return { name, tagline, experiences, sections, titleShortened };
+  return {
+    name,
+    tagline,
+    experiences,
+    sections,
+    titleShortened,
+    leftover: leftover.join("\n"),
+  };
 }
