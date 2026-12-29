@@ -44,7 +44,7 @@ interface ExtraSectionsProps {
    * of lines.
    */
   entries?: SectionEntry[];
-  onAddEntry?: (kind: ExtraSectionKind, entry: string) => void;
+  onAddEntry?: (kind: ExtraSectionKind, entry: string) => Promise<boolean>;
   onUpdateEntry?: (originProposalId: string, entry: string) => void;
   onDeleteEntry?: (originProposalId: string) => void;
 }
@@ -80,6 +80,28 @@ export function ExtraSectionsPanel({
   const [newEntryDrafts, setNewEntryDrafts] = useState<
     Record<ExtraSectionKind, string>
   >({ education: "", training: "", languages: "", skills: "" });
+  const [adding, setAdding] = useState<ExtraSectionKind | null>(null);
+
+  const addEntry = async (kind: ExtraSectionKind) => {
+    const entry = newEntryDrafts[kind].trim();
+    if (!entry || !onAddEntry || adding) return;
+    setAdding(kind);
+    const saved = await onAddEntry(kind, entry);
+    setAdding(null);
+    // A failed save keeps the text, so it can be tried again.
+    if (saved) setNewEntryDrafts((prev) => ({ ...prev, [kind]: "" }));
+  };
+
+  const saveEntry = (item: SectionEntry) => {
+    const entry = (entryDrafts[item.originProposalId] ?? item.entry).trim();
+    if (!entry) return;
+    onUpdateEntry?.(item.originProposalId, entry);
+    // Back to showing the saved value, whatever the server made of it.
+    setEntryDrafts((prev) => {
+      const { [item.originProposalId]: _saved, ...rest } = prev;
+      return rest;
+    });
+  };
 
   useEffect(() => setNameDraft(candidateName ?? ""), [candidateName]);
   useEffect(() => {
@@ -132,7 +154,9 @@ export function ExtraSectionsPanel({
       </ProfileSection>
 
       {(Object.keys(SECTION_KEYS) as ExtraSectionKind[])
-        .filter((kind) => sections[kind].length > 0)
+        // Real sections stay visible when empty, so a first entry can
+        // be added without an import.
+        .filter((kind) => entries || sections[kind].length > 0)
         .map((kind) => (
           <ProfileSection
             key={kind}
@@ -164,16 +188,13 @@ export function ExtraSectionsPanel({
                         <button
                           type="button"
                           data-testid={`profile-entry-save-${kind}`}
-                          onClick={() =>
-                            onUpdateEntry?.(
-                              item.originProposalId,
-                              (
-                                entryDrafts[item.originProposalId] ??
-                                item.entry
-                              ).trim(),
-                            )
+                          disabled={
+                            !(
+                              entryDrafts[item.originProposalId] ?? item.entry
+                            ).trim()
                           }
-                          className="rounded-lg bg-primary px-3 py-2 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                          onClick={() => saveEntry(item)}
+                          className="rounded-lg bg-primary px-3 py-2 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
                         >
                           {t("profile.save")}
                         </button>
@@ -205,13 +226,9 @@ export function ExtraSectionsPanel({
                     <button
                       type="button"
                       data-testid={`profile-entry-add-${kind}`}
-                      onClick={() => {
-                        const entry = newEntryDrafts[kind].trim();
-                        if (!entry) return;
-                        onAddEntry?.(kind, entry);
-                        setNewEntryDrafts({ ...newEntryDrafts, [kind]: "" });
-                      }}
-                      className="rounded-lg border bg-card px-3 py-2 text-[13px] font-medium transition-colors hover:bg-accent"
+                      disabled={adding !== null || !newEntryDrafts[kind].trim()}
+                      onClick={() => void addEntry(kind)}
+                      className="rounded-lg border bg-card px-3 py-2 text-[13px] font-medium transition-colors hover:bg-accent disabled:opacity-50"
                     >
                       {t("profile.addEntry")}
                     </button>

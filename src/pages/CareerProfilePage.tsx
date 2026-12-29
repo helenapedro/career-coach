@@ -47,6 +47,25 @@ export function CareerProfilePage({
       />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-5">
+          {interview.errorMessage && (
+            <div
+              role="alert"
+              data-testid="profile-error"
+              className="sticky top-3 z-20 flex items-start justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
+            >
+              <span>
+                <strong>{t("real.errorTitle")}.</strong>{" "}
+                {interview.errorMessage}
+              </span>
+              <button
+                type="button"
+                onClick={interview.clearError}
+                className="shrink-0 font-medium underline-offset-4 hover:underline"
+              >
+                {t("real.dismiss")}
+              </button>
+            </div>
+          )}
           <ExtraSectionsPanel
             localOnly={mode === "real"}
             candidateName={interview.candidateName}

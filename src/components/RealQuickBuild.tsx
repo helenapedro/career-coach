@@ -145,7 +145,9 @@ export function RealQuickBuild(props: RealQuickBuildProps) {
       {stage === "review" && payload && (
         <>
           <p className="mt-4 text-sm font-medium" role="status">
-            {t("quick.found", { count: payload.experiences.length })}
+            {payload.experiences.length > 0
+              ? t("quick.found", { count: payload.experiences.length })
+              : t("quick.foundSectionsOnly")}
           </p>
           <ImportReview
             payload={payload}

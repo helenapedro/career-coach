@@ -62,6 +62,9 @@ const ACTIVITY_ICONS: Record<ActivityEntry["kind"], LucideIcon> = {
   edited: Pencil,
   deleted: Trash2,
   generated: Download,
+  entryAdded: Plus,
+  entryEdited: Pencil,
+  entryDeleted: Trash2,
 };
 
 /** Recent profile activity, newest first. */
