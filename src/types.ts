@@ -115,6 +115,11 @@ export const cleanSections = (sections: ExtraSections): ExtraSections => {
   };
 };
 
+/** False once a review holds nothing left to save. */
+export const hasImportContent = (payload: ImportPayload): boolean =>
+  payload.experiences.length > 0 ||
+  hasSectionEntries(cleanSections(payload.sections));
+
 /**
  * One Quick Build import, reviewed and confirmed as a batch: the
  * candidate identity, the experiences, the extra sections, and the

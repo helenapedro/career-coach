@@ -6,6 +6,7 @@ import {
   useRealQuickBuild,
   type RealQuickBuildActions,
 } from "../hooks/useRealQuickBuild";
+import { hasImportContent } from "../types";
 import { ImportReview } from "./ImportReview";
 
 interface RealQuickBuildProps extends RealQuickBuildActions {
@@ -159,7 +160,7 @@ export function RealQuickBuild(props: RealQuickBuildProps) {
             <button
               type="button"
               onClick={() => void quick.confirm()}
-              disabled={quick.busy !== null}
+              disabled={quick.busy !== null || !hasImportContent(payload)}
               data-testid="quick-confirm"
               className={primaryClass}
             >

@@ -379,6 +379,7 @@ export const en = {
     "In Real mode, a name edit here stays in this session only. It is not saved to your account yet. The sections below are saved to your profile.",
   "quick.foundSectionsOnly":
     "No work experience found, but these sections were. Review them, then confirm once.",
+  "quick.addRole": "My text includes a job",
   "activity.entryAdded": "Entry added: {label}",
   "activity.entryEdited": "Entry updated: {label}",
   "activity.entryDeleted": "Entry deleted: {label}",

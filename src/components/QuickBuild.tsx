@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { FileText, Globe, Sparkles } from "lucide-react";
-import { emptyFacts, hasSectionEntries, type ImportPayload } from "../types";
+import {
+  emptyFacts,
+  hasImportContent,
+  hasSectionEntries,
+  type ImportPayload,
+} from "../types";
 import { useLanguage } from "../i18n/LanguageContext";
 import { parseImport, sampleResume } from "../services/resumeParser";
 import { ImportReview } from "./ImportReview";
@@ -163,11 +168,23 @@ export function QuickBuild({ hasDraft, onImport }: QuickBuildProps) {
             <button
               type="button"
               onClick={() => onImport(payload)}
+              disabled={!hasImportContent(payload)}
               data-testid="quick-confirm"
-              className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+              className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {t("quick.confirm")}
             </button>
+            {/* The text may still describe a job the parser missed. */}
+            {payload.experiences.length === 0 && (
+              <button
+                type="button"
+                onClick={() => setStage("fallback")}
+                data-testid="quick-add-role"
+                className="rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
+              >
+                {t("quick.addRole")}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setStage("paste")}
