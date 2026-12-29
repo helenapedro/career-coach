@@ -28,8 +28,10 @@ export default function App() {
     [metrics.recordQuestionAnswered, metrics.recordPdfDownloaded],
   );
   const demoInterview = useInterview(mockInterviewService, events);
-  const realEnabled = auth.mode === "real" && auth.email !== null;
-  const realInterview = useRealInterview(realEnabled, events);
+  const realInterview = useRealInterview(
+    auth.mode === "real" ? auth.email : null,
+    events,
+  );
   const interview = auth.mode === "real" ? realInterview : demoInterview;
   // Dismissed Guided offers stay dismissed for the session, wherever
   // the user navigates. No nagging.
