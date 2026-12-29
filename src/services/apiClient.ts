@@ -10,7 +10,9 @@ import type {
   CareerSessionResponse,
   CareerTextImportConfirmationResponse,
   CareerTextImportExperience,
+  CareerSectionEntryResponse,
   CareerTextImportResponse,
+  CareerTextImportSections,
   CareerTranscribeAudioResponse,
   CareerTurnResponse,
   ResumeGenerationResponse,
@@ -167,10 +169,11 @@ export const careerApi = {
   confirmTextImport: (
     importId: string,
     experiences: CareerTextImportExperience[],
+    sections: CareerTextImportSections,
   ) =>
     post<CareerTextImportConfirmationResponse>(
       `/career-profile/import/text/${importId}/confirmations`,
-      { experiences },
+      { experiences, sections },
     ),
 
   createSession: () =>
@@ -220,6 +223,24 @@ export const careerApi = {
 
   deleteExperience: (originProposalId: string) =>
     request<void>(`/career-profile/experiences/${originProposalId}`, {
+      method: "DELETE",
+    }),
+
+  /** Adds one section entry typed on the profile page. */
+  createSectionEntry: (section: string, entry: string) =>
+    post<CareerSectionEntryResponse>("/career-profile/sections", {
+      section,
+      entry,
+    }),
+
+  updateSectionEntry: (originProposalId: string, entry: string) =>
+    request<CareerSectionEntryResponse>(
+      `/career-profile/sections/${originProposalId}`,
+      { method: "PATCH", body: JSON.stringify({ entry }) },
+    ),
+
+  deleteSectionEntry: (originProposalId: string) =>
+    request<void>(`/career-profile/sections/${originProposalId}`, {
       method: "DELETE",
     }),
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FACT_ORDER,
-  emptyExtraSections,
   emptyFacts,
   type ConfirmedExperience,
   type ExtraSections,
@@ -9,7 +8,9 @@ import {
   type Facts,
   type InterviewPhase,
   type Language,
+  type ExtraSectionKind,
   type Message,
+  type SectionEntry,
 } from "../types";
 import type { InterviewEvents, InterviewState } from "./useInterview";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -20,9 +21,14 @@ import {
   factsFromApi,
   factsToApi,
   messagesFromSession,
+  sectionEntriesFromProfile,
+  sectionsFromEntries,
 } from "../services/realMapping";
 import { speak } from "./useSpeech";
-import { importExperienceToApi } from "../services/textImport";
+import {
+  importExperienceToApi,
+  sectionsToApi,
+} from "../services/textImport";
 
 /**
  * Real mode: the same InterviewState shape the pages already render,
@@ -32,7 +38,10 @@ import { importExperienceToApi } from "../services/textImport";
  * facts, messages, and version always come from the server.
  *
  * Gaps with no endpoint stay local and are documented in the README:
- * extra sections and summary. Quick Build paste import runs against
+ * the summary, and a name edited on the profile page. The profile
+ * sections (education, training, languages, skills) load from the
+ * backend profile and edit/delete per entry. Quick Build paste
+ * import runs against
  * the text import endpoint, and the resume header name comes from
  * the profile displayName until the user edits it locally.
  */
@@ -67,8 +76,8 @@ export function useRealInterview(
     null,
   );
   const [summaryOverride, setSummaryOverride] = useState<string | null>(null);
-  const [extraSections, setExtraSections] =
-    useState<ExtraSections>(emptyExtraSections);
+  const [sectionEntries, setSectionEntries] = useState<SectionEntry[]>([]);
+  const extraSections = sectionsFromEntries(sectionEntries);
   const [generation, setGeneration] = useState<
     NonNullable<InterviewState["generation"]>
   >({ status: "idle", errorDetail: null });
@@ -150,6 +159,7 @@ export function useRealInterview(
     const profileResponse = await careerApi.getProfile();
     setDisplayName(profileResponse.displayName?.trim() || null);
     setConfirmedExperiences(experiencesFromProfile(profileResponse.items));
+    setSectionEntries(sectionEntriesFromProfile(profileResponse.items));
   }, []);
 
   const refreshSession = useCallback(async () => {
@@ -498,10 +508,15 @@ export function useRealInterview(
   );
 
   const confirmTextImport = useCallback(
-    async (importId: string, experiences: Facts[]) => {
+    async (
+      importId: string,
+      experiences: Facts[],
+      sections: ExtraSections,
+    ) => {
       const result = await careerApi.confirmTextImport(
         importId,
         experiences.map(importExperienceToApi),
+        sectionsToApi(sections),
       );
       const logged =
         result.confirmedExperiences > 0 ? experiences : [];
@@ -520,6 +535,61 @@ export function useRealInterview(
     [logActivity, refreshProfile, touchProfile],
   );
 
+  const addSectionEntry = useCallback(
+    (kind: ExtraSectionKind, entry: string) => {
+      void careerApi
+        .createSectionEntry(kind, entry)
+        .then(() => {
+          logActivity("edited", entry);
+          touchProfile();
+          return refreshProfile();
+        })
+        .catch(showError);
+    },
+    [logActivity, refreshProfile, showError, touchProfile],
+  );
+
+  const updateSectionEntry = useCallback(
+    (originProposalId: string, entry: string) => {
+      setSectionEntries((prev) =>
+        prev.map((item) =>
+          item.originProposalId === originProposalId
+            ? { ...item, entry }
+            : item,
+        ),
+      );
+      void careerApi
+        .updateSectionEntry(originProposalId, entry)
+        .then(() => {
+          logActivity("edited", entry);
+          touchProfile();
+          return refreshProfile();
+        })
+        .catch((error: unknown) => {
+          showError(error);
+          void refreshProfile().catch(() => undefined);
+        });
+    },
+    [logActivity, refreshProfile, showError, touchProfile],
+  );
+
+  const deleteSectionEntry = useCallback(
+    (originProposalId: string) => {
+      const target = sectionEntries.find(
+        (item) => item.originProposalId === originProposalId,
+      );
+      void careerApi
+        .deleteSectionEntry(originProposalId)
+        .then(() => {
+          if (target) logActivity("deleted", target.entry);
+          touchProfile();
+          return refreshProfile();
+        })
+        .catch(showError);
+    },
+    [logActivity, refreshProfile, sectionEntries, showError, touchProfile],
+  );
+
   const collectedCount = FACT_ORDER.filter((key) => facts[key]).length;
 
   return {
@@ -528,8 +598,13 @@ export function useRealInterview(
       setEditedName(name?.trim() ? name.trim() : null),
     tagline: null,
     extraSections,
-    updateExtraSection: (kind, entries) =>
-      setExtraSections((prev) => ({ ...prev, [kind]: entries })),
+    // Real sections edit per entry through the actions below; the
+    // block editor is Demo-only, so this stays a no-op here.
+    updateExtraSection: () => undefined,
+    sectionEntries,
+    addSectionEntry,
+    updateSectionEntry,
+    deleteSectionEntry,
     contentLanguage,
     facts,
     confirmedExperiences,

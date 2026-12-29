@@ -349,7 +349,7 @@ export const pt: Record<TranslationKey, string> = {
     "Não foram encontradas responsabilidades para esta função. Adicione uma ou duas frases antes de confirmar.",
   "quick.removeExperience": "Remover esta experiência",
   "quick.realNote":
-    "No modo real, isto importa apenas experiência profissional. Educação, formação, línguas e competências ainda não são guardadas.",
+    "No modo real, isto importa a sua experiência profissional e as secções de educação, formação, línguas e competências. Reveja tudo antes de guardar.",
   "quick.importing": "A ler o seu texto...",
   "quick.confirming": "A guardar no seu perfil...",
   "quick.waitingImport": "Ainda a processar essa importação, um momento...",
@@ -378,5 +378,7 @@ export const pt: Record<TranslationKey, string> = {
   "quick.errorFixFields":
     "Alguns campos precisam de correção antes de guardar. Estão assinalados abaixo.",
   "profile.localOnlyNote":
-    "No modo real, as alterações ao nome e as secções de educação, formação, línguas e competências ficam apenas nesta sessão. Ainda não são guardadas na sua conta.",
+    "No modo real, uma alteração ao nome aqui fica apenas nesta sessão. Ainda não é guardada na sua conta. As secções abaixo são guardadas no seu perfil.",
+  "profile.addEntry": "Adicionar entrada",
+  "profile.deleteEntry": "Apagar entrada",
 };

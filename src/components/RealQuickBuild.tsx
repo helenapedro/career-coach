@@ -22,9 +22,8 @@ const secondaryClass =
 /**
  * Quick Build in Real mode: paste text, review what the backend
  * understood with every field editable, confirm once, and the
- * confirmed experiences are saved to the real profile. Education,
- * training, languages, and skills have no endpoint yet, so this
- * import covers work experience only and says so.
+ * confirmed experiences and section entries (education, training,
+ * languages, skills) are saved to the real profile.
  */
 export function RealQuickBuild(props: RealQuickBuildProps) {
   const { language, setLanguage, t } = useLanguage();

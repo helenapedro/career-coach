@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import {
-  emptyExtraSections,
+  type ExtraSections,
   type Facts,
   type ImportPayload,
   type Language,
@@ -14,6 +14,7 @@ import type {
 import {
   factsFromImport,
   importFieldErrors,
+  sectionsFromImport,
   type ImportFieldErrors,
 } from "../services/textImport";
 
@@ -25,6 +26,7 @@ export interface RealQuickBuildActions {
   confirmTextImport: (
     importId: string,
     experiences: Facts[],
+    sections: ExtraSections,
   ) => Promise<CareerTextImportConfirmationResponse>;
   refreshProfile: () => Promise<void>;
 }
@@ -110,14 +112,19 @@ export function useRealQuickBuild(actions: RealQuickBuildActions) {
               already: true,
             });
             setStage("done");
-          } else if (result.experiences.length === 0) {
+          } else if (
+            result.experiences.length === 0 &&
+            Object.values(sectionsFromImport(result.sections)).every(
+              (entries) => entries.length === 0,
+            )
+          ) {
             setStage("empty");
           } else {
             setPayloadState({
               name: null,
               tagline: null,
               experiences: result.experiences.map(factsFromImport),
-              sections: emptyExtraSections(),
+              sections: sectionsFromImport(result.sections),
               contentLanguage: result.language,
               titleShortened: false,
             });
@@ -149,10 +156,11 @@ export function useRealQuickBuild(actions: RealQuickBuildActions) {
       const result = await actions.confirmTextImport(
         importId,
         payload.experiences,
+        payload.sections,
       );
       setDone({
-        confirmed: result.confirmedExperiences,
-        skipped: result.skippedDuplicates,
+        confirmed: result.confirmedExperiences + result.confirmedSections,
+        skipped: result.skippedDuplicates + result.skippedSectionDuplicates,
         already: false,
       });
       setStage("done");
