@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   FACT_ORDER,
+  cleanSections,
   emptyExtraSections,
   emptyFacts,
   type ActivityEntry,
@@ -43,7 +44,11 @@ export interface InterviewState {
    * Demo, where sections are local lines edited as a block.
    */
   sectionEntries?: SectionEntry[];
-  addSectionEntry?: (kind: ExtraSectionKind, entry: string) => void;
+  /** Resolves to false when the entry could not be saved. */
+  addSectionEntry?: (
+    kind: ExtraSectionKind,
+    entry: string,
+  ) => Promise<boolean>;
   updateSectionEntry?: (originProposalId: string, entry: string) => void;
   deleteSectionEntry?: (originProposalId: string) => void;
   /** Detected language of imported content; summary follows it. */
@@ -523,11 +528,12 @@ export function useInterview(
       if (payload.contentLanguage) {
         setContentLanguage(payload.contentLanguage);
       }
+      const sections = cleanSections(payload.sections);
       setExtraSections((prev) => ({
-        education: [...prev.education, ...payload.sections.education],
-        training: [...prev.training, ...payload.sections.training],
-        languages: [...prev.languages, ...payload.sections.languages],
-        skills: [...prev.skills, ...payload.sections.skills],
+        education: [...prev.education, ...sections.education],
+        training: [...prev.training, ...sections.training],
+        languages: [...prev.languages, ...sections.languages],
+        skills: [...prev.skills, ...sections.skills],
       }));
       for (const experience of imported) {
         logActivity("imported", labelOf(experience));

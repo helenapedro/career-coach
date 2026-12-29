@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FACT_ORDER,
   emptyFacts,
@@ -77,7 +77,10 @@ export function useRealInterview(
   );
   const [summaryOverride, setSummaryOverride] = useState<string | null>(null);
   const [sectionEntries, setSectionEntries] = useState<SectionEntry[]>([]);
-  const extraSections = sectionsFromEntries(sectionEntries);
+  const extraSections = useMemo(
+    () => sectionsFromEntries(sectionEntries),
+    [sectionEntries],
+  );
   const [generation, setGeneration] = useState<
     NonNullable<InterviewState["generation"]>
   >({ status: "idle", errorDetail: null });
@@ -515,7 +518,9 @@ export function useRealInterview(
     ) => {
       const result = await careerApi.confirmTextImport(
         importId,
-        experiences.map(importExperienceToApi),
+        experiences.map((experience) =>
+          importExperienceToApi(experience, contentLanguage ?? language),
+        ),
         sectionsToApi(sections),
       );
       const logged =
@@ -532,19 +537,21 @@ export function useRealInterview(
       await refreshProfile();
       return result;
     },
-    [logActivity, refreshProfile, touchProfile],
+    [contentLanguage, language, logActivity, refreshProfile, touchProfile],
   );
 
   const addSectionEntry = useCallback(
-    (kind: ExtraSectionKind, entry: string) => {
-      void careerApi
-        .createSectionEntry(kind, entry)
-        .then(() => {
-          logActivity("edited", entry);
-          touchProfile();
-          return refreshProfile();
-        })
-        .catch(showError);
+    async (kind: ExtraSectionKind, entry: string) => {
+      try {
+        await careerApi.createSectionEntry(kind, entry);
+      } catch (error) {
+        showError(error);
+        return false;
+      }
+      logActivity("entryAdded", entry);
+      touchProfile();
+      await refreshProfile().catch(showError);
+      return true;
     },
     [logActivity, refreshProfile, showError, touchProfile],
   );
@@ -561,7 +568,7 @@ export function useRealInterview(
       void careerApi
         .updateSectionEntry(originProposalId, entry)
         .then(() => {
-          logActivity("edited", entry);
+          logActivity("entryEdited", entry);
           touchProfile();
           return refreshProfile();
         })
@@ -581,7 +588,7 @@ export function useRealInterview(
       void careerApi
         .deleteSectionEntry(originProposalId)
         .then(() => {
-          if (target) logActivity("deleted", target.entry);
+          if (target) logActivity("entryDeleted", target.entry);
           touchProfile();
           return refreshProfile();
         })

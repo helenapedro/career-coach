@@ -357,7 +357,7 @@ export const en = {
     "We could not find a role to review, so nothing was added. Try pasting your resume text, or build your profile with the Guided interview instead.",
   "quick.doneTitle": "Saved to your profile",
   "quick.doneBody":
-    "{count} experience(s) confirmed. They are now part of your career profile and your draft.",
+    "{count} item(s) saved. They are now part of your career profile and your draft.",
   "quick.doneSkipped":
     "{count} duplicate(s) were already in your profile and were skipped.",
   "quick.doneAlready":
@@ -376,6 +376,11 @@ export const en = {
     "Some fields need fixing before this can be saved. They are marked below.",
   "profile.localOnlyNote":
     "In Real mode, a name edit here stays in this session only. It is not saved to your account yet. The sections below are saved to your profile.",
+  "quick.foundSectionsOnly":
+    "No work experience found, but these sections were. Review them, then confirm once.",
+  "activity.entryAdded": "Entry added: {label}",
+  "activity.entryEdited": "Entry updated: {label}",
+  "activity.entryDeleted": "Entry deleted: {label}",
   "profile.addEntry": "Add entry",
   "profile.deleteEntry": "Delete entry",
 } as const;

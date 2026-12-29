@@ -1,10 +1,13 @@
 import {
+  cleanSections,
   emptyExtraSections,
   type ExtraSectionKind,
   type ExtraSections,
   type FactKey,
   type Facts,
+  type Language,
 } from "../types";
+import { parseDateAnswer } from "./dateValidation";
 import type {
   CareerTextImportExperience,
   CareerTextImportSections,
@@ -45,16 +48,23 @@ export function factsFromImport(
 /**
  * Confirmation payload: all five fields are required by the backend,
  * so missing values are sent as empty strings and come back as
- * field errors the review can show inline.
+ * field errors the review can show inline. Dates retyped in the
+ * review get the same month-and-year style as profile edits; one
+ * that cannot be read goes as typed, for the server to judge.
  */
 export function importExperienceToApi(
   facts: Facts,
+  language: Language,
 ): CareerTextImportExperience {
+  const date = (value: string | null, allowPresent: boolean) => {
+    const text = value?.trim() ?? "";
+    return parseDateAnswer(text, allowPresent, language)?.normalized ?? text;
+  };
   return {
     employer: facts.employer?.trim() ?? "",
     job_title: facts.jobTitle?.trim() ?? "",
-    start_date: facts.startDate?.trim() ?? "",
-    end_date: facts.endDate?.trim() ?? "",
+    start_date: date(facts.startDate, false),
+    end_date: date(facts.endDate, true),
     responsibilities: facts.responsibilities?.trim() ?? "",
   };
 }
@@ -81,13 +91,7 @@ export function sectionsFromImport(
 export function sectionsToApi(
   sections: ExtraSections,
 ): CareerTextImportSections {
-  const mapped = emptyExtraSections();
-  for (const kind of SECTION_KINDS) {
-    mapped[kind] = sections[kind]
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-  }
-  return mapped;
+  return cleanSections(sections);
 }
 
 /** Field errors the review can place: "index:factKey" to message. */

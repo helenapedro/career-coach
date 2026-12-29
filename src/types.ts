@@ -88,6 +88,18 @@ export const emptyExtraSections = (): ExtraSections => ({
   skills: [],
 });
 
+/** Section lines ready to save: trimmed, with blank lines dropped. */
+export const cleanSections = (sections: ExtraSections): ExtraSections => {
+  const clean = (entries: string[]) =>
+    entries.map((entry) => entry.trim()).filter(Boolean);
+  return {
+    education: clean(sections.education),
+    training: clean(sections.training),
+    languages: clean(sections.languages),
+    skills: clean(sections.skills),
+  };
+};
+
 /**
  * One Quick Build import, reviewed and confirmed as a batch: the
  * candidate identity, the experiences, the extra sections, and the
@@ -107,7 +119,15 @@ export interface ImportPayload {
 /** One entry in the profile activity list, newest first. */
 export interface ActivityEntry {
   id: number;
-  kind: "confirmed" | "imported" | "edited" | "deleted" | "generated";
+  kind:
+    | "confirmed"
+    | "imported"
+    | "edited"
+    | "deleted"
+    | "generated"
+    | "entryAdded"
+    | "entryEdited"
+    | "entryDeleted";
   at: number;
   /** Snapshot label, for example "Senior Engineer, Northstar Bank". */
   label: string;

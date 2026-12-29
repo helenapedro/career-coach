@@ -360,7 +360,7 @@ export const pt: Record<TranslationKey, string> = {
     "Não encontrámos nenhuma função para rever, por isso nada foi adicionado. Tente colar o texto do seu currículo, ou construa o perfil com a entrevista Guided.",
   "quick.doneTitle": "Guardado no seu perfil",
   "quick.doneBody":
-    "{count} experiência(s) confirmada(s). Já fazem parte do seu perfil profissional e do seu rascunho.",
+    "{count} item(ns) guardado(s). Já fazem parte do seu perfil profissional e do seu rascunho.",
   "quick.doneSkipped":
     "{count} duplicada(s) já estavam no seu perfil e foram ignoradas.",
   "quick.doneAlready":
@@ -379,6 +379,11 @@ export const pt: Record<TranslationKey, string> = {
     "Alguns campos precisam de correção antes de guardar. Estão assinalados abaixo.",
   "profile.localOnlyNote":
     "No modo real, uma alteração ao nome aqui fica apenas nesta sessão. Ainda não é guardada na sua conta. As secções abaixo são guardadas no seu perfil.",
+  "quick.foundSectionsOnly":
+    "Não foi encontrada experiência profissional, mas estas secções foram. Reveja e confirme uma vez.",
+  "activity.entryAdded": "Entrada adicionada: {label}",
+  "activity.entryEdited": "Entrada atualizada: {label}",
+  "activity.entryDeleted": "Entrada apagada: {label}",
   "profile.addEntry": "Adicionar entrada",
   "profile.deleteEntry": "Apagar entrada",
 };

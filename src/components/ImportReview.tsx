@@ -261,10 +261,9 @@ export function ImportReview({
                   ...payload,
                   sections: {
                     ...payload.sections,
-                    [kind]: event.target.value
-                      .split("\n")
-                      .map((entry) => entry.trim())
-                      .filter(Boolean),
+                    // Kept exactly as typed: trimming here would eat
+                    // each space and new line. Confirming cleans up.
+                    [kind]: event.target.value.split("\n"),
                   },
                 })
               }
