@@ -125,6 +125,8 @@ export interface InterviewState {
   >;
   /** Real mode only: re-read the confirmed profile from the backend. */
   refreshProfile?: () => Promise<void>;
+  /** Real mode only: keeps unfinished Quick Build work, per account. */
+  quickDrafts?: import("./useRealQuickBuild").QuickDraftStore;
   /** Real mode only: backend resume generation state and trigger. */
   generation?: {
     status: "idle" | "PENDING" | "PROCESSING" | "DONE" | "FAILED";

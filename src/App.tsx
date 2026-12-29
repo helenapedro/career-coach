@@ -51,6 +51,13 @@ export default function App() {
     if (hasDraft) metrics.markFirstDraft();
   }, [hasDraft, metrics]);
 
+  // Logging out on purpose drops unfinished Quick Build text; only an
+  // expired session keeps it for the next sign-in.
+  const logout = () => {
+    realInterview.quickDrafts?.save(null);
+    auth.logout();
+  };
+
   const needsLogin = auth.mode === "real" && auth.email === null;
 
   // Signing in always lands on Interviews, whatever page was open
@@ -73,7 +80,7 @@ export default function App() {
           mode={auth.mode}
           email={auth.email}
           onModeChange={auth.setMode}
-          onLogout={auth.logout}
+          onLogout={logout}
           loginOnly
         />
         <main className="flex flex-1 items-center justify-center px-4 py-10">
@@ -103,7 +110,7 @@ export default function App() {
           mode={auth.mode}
           email={auth.email}
           onModeChange={auth.setMode}
-          onLogout={auth.logout}
+          onLogout={logout}
         />
         <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-5 md:px-10 md:pb-8 md:pt-8">
           {view === "interviews" && (

@@ -13,6 +13,7 @@ import {
   type SectionEntry,
 } from "../types";
 import type { InterviewEvents, InterviewState } from "./useInterview";
+import type { QuickDraft, QuickDraftStore } from "./useRealQuickBuild";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useProfileActivity } from "./useProfileActivity";
 import { ApiError, NetworkError, careerApi } from "../services/apiClient";
@@ -86,6 +87,25 @@ export function useRealInterview(
   >({ status: "idle", errorDetail: null });
   const profile = useProfileActivity(nextId);
   const { logActivity, touchProfile } = profile;
+
+  // Unfinished Quick Build work, in memory only. Like the unsent
+  // answer, it belongs to one account and no other can load it.
+  const quickDraftRef = useRef<{ email: string; draft: QuickDraft } | null>(
+    null,
+  );
+  const quickDrafts = useMemo<QuickDraftStore>(
+    () => ({
+      load: () =>
+        quickDraftRef.current?.email === accountEmail
+          ? quickDraftRef.current.draft
+          : null,
+      save: (draft) => {
+        quickDraftRef.current =
+          draft && accountEmail ? { email: accountEmail, draft } : null;
+      },
+    }),
+    [accountEmail],
+  );
 
   const sessionRef = useRef<{ id: string; version: number } | null>(null);
   // Conversation history from earlier experience cycles. The backend
@@ -647,6 +667,7 @@ export function useRealInterview(
     importText,
     confirmTextImport,
     refreshProfile,
+    quickDrafts,
     errorMessage,
     clearError: () => setErrorMessage(null),
     unsentAnswer: unsent && unsent.email === accountEmail ? unsent.text : null,

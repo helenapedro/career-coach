@@ -148,12 +148,14 @@ export function InterviewsPage({
             mode === "real" &&
             interview.importText &&
             interview.confirmTextImport &&
-            interview.refreshProfile ? (
+            interview.refreshProfile &&
+            interview.quickDrafts ? (
             <RealQuickBuild
               hasDraft={hasDraft}
               importText={interview.importText}
               confirmTextImport={interview.confirmTextImport}
               refreshProfile={interview.refreshProfile}
+              drafts={interview.quickDrafts}
               onGoGuided={() => onDepthChange("guided")}
               onSeeDraft={() => onNavigate("resumes")}
             />
