@@ -97,7 +97,9 @@ export async function generateResumePdf(
     y += lines.length * 14 + 16;
   }
 
-  sectionHeading(labels.experienceHeading);
+  // A sections-only resume omits the experience heading entirely
+  // instead of showing an empty section.
+  if (experiences.length > 0) sectionHeading(labels.experienceHeading);
 
   for (const experience of experiences) {
     ensureSpace(64);

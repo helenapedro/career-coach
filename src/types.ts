@@ -88,6 +88,21 @@ export const emptyExtraSections = (): ExtraSections => ({
   skills: [],
 });
 
+/** How many confirmed section entries the profile holds. */
+export const sectionEntryCount = (sections: ExtraSections): number =>
+  sections.education.length +
+  sections.training.length +
+  sections.languages.length +
+  sections.skills.length;
+
+/**
+ * True when any section entry exists. A profile with sections but no
+ * work experience (a student, a first-time job seeker) still has a
+ * resume to generate; only a fully empty profile is blocked.
+ */
+export const hasSectionEntries = (sections: ExtraSections): boolean =>
+  sectionEntryCount(sections) > 0;
+
 /** Section lines ready to save: trimmed, with blank lines dropped. */
 export const cleanSections = (sections: ExtraSections): ExtraSections => {
   const clean = (entries: string[]) =>

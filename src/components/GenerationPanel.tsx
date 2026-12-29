@@ -1,6 +1,7 @@
 import { ExternalLink, FileUp, Loader2 } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { InterviewState } from "../hooks/useInterview";
+import { hasSectionEntries } from "../types";
 
 /**
  * Real mode resume generation: starts the backend background job,
@@ -26,7 +27,11 @@ export function GenerationPanel({ interview }: { interview: InterviewState }) {
         <button
           type="button"
           data-testid="generate-real"
-          disabled={busy || interview.confirmedExperiences.length === 0}
+          disabled={
+            busy ||
+            (interview.confirmedExperiences.length === 0 &&
+              !hasSectionEntries(interview.extraSections))
+          }
           onClick={interview.generateResume}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >

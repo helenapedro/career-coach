@@ -4,6 +4,7 @@ import {
   cleanSections,
   emptyExtraSections,
   emptyFacts,
+  hasSectionEntries,
   type ActivityEntry,
   type ConfirmedExperience,
   type ExtraSectionKind,
@@ -512,7 +513,13 @@ export function useInterview(
 
   const importExperiences = useCallback(
     (payload: ImportPayload) => {
-      if (payload.experiences.length === 0) return;
+      const sections = cleanSections(payload.sections);
+      if (
+        payload.experiences.length === 0 &&
+        !hasSectionEntries(sections)
+      ) {
+        return;
+      }
       const now = Date.now();
       const imported: ConfirmedExperience[] = payload.experiences.map(
         (facts) => ({
@@ -528,7 +535,6 @@ export function useInterview(
       if (payload.contentLanguage) {
         setContentLanguage(payload.contentLanguage);
       }
-      const sections = cleanSections(payload.sections);
       setExtraSections((prev) => ({
         education: [...prev.education, ...sections.education],
         training: [...prev.training, ...sections.training],
@@ -537,6 +543,11 @@ export function useInterview(
       }));
       for (const experience of imported) {
         logActivity("imported", labelOf(experience));
+      }
+      if (imported.length === 0) {
+        for (const entries of Object.values(sections)) {
+          for (const entry of entries) logActivity("entryAdded", entry);
+        }
       }
       touchProfile();
     },
