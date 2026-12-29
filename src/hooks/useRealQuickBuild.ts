@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type ExtraSections,
   type Facts,
@@ -29,9 +29,27 @@ export interface RealQuickBuildActions {
     sections: ExtraSections,
   ) => Promise<CareerTextImportConfirmationResponse>;
   refreshProfile: () => Promise<void>;
+  drafts: QuickDraftStore;
 }
 
 export type QuickStage = "paste" | "review" | "empty" | "done";
+
+/** Unfinished import work: the pasted text and any review edits. */
+export interface QuickDraft {
+  text: string;
+  stage: Exclude<QuickStage, "done">;
+  payload: ImportPayload | null;
+  importId: string | null;
+  contentLanguage: Language | null;
+  attempt: { signature: string; key: string } | null;
+}
+
+/** Outlives the Quick Build card, which unmounts on the login screen. */
+export interface QuickDraftStore {
+  load: () => QuickDraft | null;
+  save: (draft: QuickDraft | null) => void;
+}
+
 export const MAX_IMPORT_TEXT = 30000;
 const wait = (ms: number) =>
   new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -43,27 +61,53 @@ const wait = (ms: number) =>
  * response, retried here with a brief wait) replay the same import
  * instead of creating a second one. Editing the text starts a new
  * attempt with a new key.
+ *
+ * Unfinished work is mirrored into the draft store, so an expired
+ * session or a visit to another page does not lose it.
  */
 export function useRealQuickBuild(actions: RealQuickBuildActions) {
   const { language, t } = useLanguage();
-  const [text, setText] = useState("");
-  const [stage, setStage] = useState<QuickStage>("paste");
-  const [payload, setPayloadState] = useState<ImportPayload | null>(null);
-  const [importId, setImportId] = useState<string | null>(null);
+  const { drafts } = actions;
+  const [restored] = useState(drafts.load);
+  const [text, setText] = useState(restored?.text ?? "");
+  const [stage, setStage] = useState<QuickStage>(restored?.stage ?? "paste");
+  const [payload, setPayloadState] = useState<ImportPayload | null>(
+    restored?.payload ?? null,
+  );
+  const [importId, setImportId] = useState<string | null>(
+    restored?.importId ?? null,
+  );
   const [busy, setBusy] = useState<"importing" | "confirming" | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ImportFieldErrors>({});
   const [generalErrors, setGeneralErrors] = useState<string[]>([]);
   const [contentLanguage, setContentLanguage] = useState<Language | null>(
-    null,
+    restored?.contentLanguage ?? null,
   );
   const [done, setDone] = useState<{
     confirmed: number;
     skipped: number;
     already: boolean;
   } | null>(null);
-  const attemptRef = useRef<{ signature: string; key: string } | null>(null);
+  const attemptRef = useRef(restored?.attempt ?? null);
+
+  // Runs after every render: the store is a ref, so this is cheap,
+  // and it always holds the attempt key that a retry must reuse.
+  useEffect(() => {
+    drafts.save(
+      stage === "done" || (!text && !payload)
+        ? null
+        : {
+            text,
+            stage,
+            payload,
+            importId,
+            contentLanguage,
+            attempt: attemptRef.current,
+          },
+    );
+  });
 
   const describeError = (caught: unknown): string => {
     if (caught instanceof NetworkError) return t("error.network");
