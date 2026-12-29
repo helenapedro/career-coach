@@ -382,6 +382,7 @@ export const pt: Record<TranslationKey, string> = {
     "No modo real, uma alteração ao nome aqui fica apenas nesta sessão. Ainda não é guardada na sua conta. As secções abaixo são guardadas no seu perfil.",
   "quick.foundSectionsOnly":
     "Não foi encontrada experiência profissional, mas estas secções foram. Reveja e confirme uma vez.",
+  "quick.addRole": "O meu texto inclui um emprego",
   "activity.entryAdded": "Entrada adicionada: {label}",
   "activity.entryEdited": "Entrada atualizada: {label}",
   "activity.entryDeleted": "Entrada apagada: {label}",

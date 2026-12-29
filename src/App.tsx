@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Depth, View } from "./types";
+import { hasSectionEntries, type Depth, type View } from "./types";
 import { useInterview } from "./hooks/useInterview";
 import { useRealInterview } from "./hooks/useRealInterview";
 import { useAuth } from "./hooks/useAuth";
@@ -42,8 +42,11 @@ export default function App() {
     setDismissedGapIds((prev) => new Set(prev).add(gapId));
   }, []);
 
-  // First draft moment: the first confirmed or imported experience.
-  const hasDraft = interview.confirmedExperiences.length > 0;
+  // First draft moment: the first confirmed or imported evidence,
+  // whether an experience or a section entry.
+  const hasDraft =
+    interview.confirmedExperiences.length > 0 ||
+    hasSectionEntries(interview.extraSections);
   useEffect(() => {
     if (hasDraft) metrics.markFirstDraft();
   }, [hasDraft, metrics]);

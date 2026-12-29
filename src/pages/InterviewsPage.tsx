@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, ShieldCheck } from "lucide-react";
-import type { Depth, Facts, ImportPayload, Mode, View } from "../types";
+import {
+  hasSectionEntries,
+  type Depth,
+  type Facts,
+  type ImportPayload,
+  type Mode,
+  type View,
+} from "../types";
 import type { InterviewState } from "../hooks/useInterview";
 import { useLanguage } from "../i18n/LanguageContext";
 import { composeSummary } from "../services/summary";
@@ -44,6 +51,8 @@ export function InterviewsPage({
   const [previewUpdated, setPreviewUpdated] = useState(false);
   const seenSignature = useRef<string | null>(null);
   const experiences = interview.confirmedExperiences;
+  const hasDraft =
+    experiences.length > 0 || hasSectionEntries(interview.extraSections);
   const gaps = useMemo(
     () => detectGaps(experiences, language),
     [experiences, language],
@@ -141,7 +150,7 @@ export function InterviewsPage({
             interview.confirmTextImport &&
             interview.refreshProfile ? (
             <RealQuickBuild
-              hasDraft={experiences.length > 0}
+              hasDraft={hasDraft}
               importText={interview.importText}
               confirmTextImport={interview.confirmTextImport}
               refreshProfile={interview.refreshProfile}
@@ -150,7 +159,7 @@ export function InterviewsPage({
             />
           ) : depth === "quick" ? (
             <QuickBuild
-              hasDraft={experiences.length > 0}
+              hasDraft={hasDraft}
               onImport={importAndShowDraft}
             />
           ) : (
