@@ -70,6 +70,17 @@ export interface ExtraSections {
 
 export type ExtraSectionKind = keyof ExtraSections;
 
+/**
+ * One confirmed section entry in Real mode, with the backend
+ * proposal that created it: the per-entry edit/delete identifier,
+ * mirroring ConfirmedExperience.originProposalId.
+ */
+export interface SectionEntry {
+  kind: ExtraSectionKind;
+  entry: string;
+  originProposalId: string;
+}
+
 export const emptyExtraSections = (): ExtraSections => ({
   education: [],
   training: [],

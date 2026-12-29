@@ -14,6 +14,7 @@ import {
   type Language,
   type Message,
   type NewMessage,
+  type SectionEntry,
 } from "../types";
 import {
   mockInterviewService,
@@ -36,6 +37,15 @@ export interface InterviewState {
   /** Education, training, languages, and skills evidence sections. */
   extraSections: ExtraSections;
   updateExtraSection: (kind: ExtraSectionKind, entries: string[]) => void;
+  /**
+   * Real mode only: confirmed section entries with their backend
+   * identifiers, and the per-entry actions behind them. Absent in
+   * Demo, where sections are local lines edited as a block.
+   */
+  sectionEntries?: SectionEntry[];
+  addSectionEntry?: (kind: ExtraSectionKind, entry: string) => void;
+  updateSectionEntry?: (originProposalId: string, entry: string) => void;
+  deleteSectionEntry?: (originProposalId: string) => void;
   /** Detected language of imported content; summary follows it. */
   contentLanguage: Language | null;
   facts: Facts;
@@ -103,6 +113,7 @@ export interface InterviewState {
   confirmTextImport?: (
     importId: string,
     experiences: Facts[],
+    sections: ExtraSections,
   ) => Promise<
     import("../services/apiTypes").CareerTextImportConfirmationResponse
   >;

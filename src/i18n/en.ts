@@ -346,7 +346,7 @@ export const en = {
     "No responsibilities were found for this role. Add a sentence or two before confirming.",
   "quick.removeExperience": "Remove this experience",
   "quick.realNote":
-    "In Real mode this imports work experience only. Education, training, languages, and skills are not saved yet.",
+    "In Real mode this imports your work experience and your education, training, languages, and skills sections. You review everything before it is saved.",
   "quick.importing": "Reading your text...",
   "quick.confirming": "Saving to your profile...",
   "quick.waitingImport": "Still working on that import, one moment...",
@@ -375,7 +375,9 @@ export const en = {
   "quick.errorFixFields":
     "Some fields need fixing before this can be saved. They are marked below.",
   "profile.localOnlyNote":
-    "In Real mode, name edits and the education, training, languages, and skills sections stay in this session only. They are not saved to your account yet.",
+    "In Real mode, a name edit here stays in this session only. It is not saved to your account yet. The sections below are saved to your profile.",
+  "profile.addEntry": "Add entry",
+  "profile.deleteEntry": "Delete entry",
 } as const;
 
 export type TranslationKey = keyof typeof en;

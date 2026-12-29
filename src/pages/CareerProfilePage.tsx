@@ -53,6 +53,10 @@ export function CareerProfilePage({
             onCandidateName={interview.setCandidateName}
             sections={interview.extraSections}
             onUpdateSection={interview.updateExtraSection}
+            entries={interview.sectionEntries}
+            onAddEntry={interview.addSectionEntry}
+            onUpdateEntry={interview.updateSectionEntry}
+            onDeleteEntry={interview.deleteSectionEntry}
           />
           <ProfileSection
             title={t("profile.sectionWork")}

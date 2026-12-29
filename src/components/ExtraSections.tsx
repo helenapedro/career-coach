@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import type { ExtraSectionKind, ExtraSections } from "../types";
+import type {
+  ExtraSectionKind,
+  ExtraSections,
+  SectionEntry,
+} from "../types";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { TranslationKey } from "../i18n/en";
 import { ProfileSection } from "./ProfileSection";
@@ -25,14 +29,24 @@ const SECTION_KEYS: Record<
 
 interface ExtraSectionsProps {
   /**
-   * Real mode: name edits and extra sections have no endpoint yet,
-   * so they stay in this session and the panel says so.
+   * Real mode: a name edit has no endpoint yet, so it stays in this
+   * session and the panel says so. Sections are saved.
    */
   localOnly?: boolean;
   candidateName: string | null;
   onCandidateName: (name: string | null) => void;
   sections: ExtraSections;
   onUpdateSection: (kind: ExtraSectionKind, entries: string[]) => void;
+  /**
+   * Real mode: confirmed entries with backend identifiers. When
+   * present, each entry edits and deletes on its own and new entries
+   * can be added; absent in Demo, where a section edits as a block
+   * of lines.
+   */
+  entries?: SectionEntry[];
+  onAddEntry?: (kind: ExtraSectionKind, entry: string) => void;
+  onUpdateEntry?: (originProposalId: string, entry: string) => void;
+  onDeleteEntry?: (originProposalId: string) => void;
 }
 
 /**
@@ -48,6 +62,10 @@ export function ExtraSectionsPanel({
   onCandidateName,
   sections,
   onUpdateSection,
+  entries,
+  onAddEntry,
+  onUpdateEntry,
+  onDeleteEntry,
 }: ExtraSectionsProps) {
   const { t } = useLanguage();
   const [nameDraft, setNameDraft] = useState(candidateName ?? "");
@@ -57,6 +75,11 @@ export function ExtraSectionsPanel({
     languages: sections.languages.join("\n"),
     skills: sections.skills.join("\n"),
   });
+
+  const [entryDrafts, setEntryDrafts] = useState<Record<string, string>>({});
+  const [newEntryDrafts, setNewEntryDrafts] = useState<
+    Record<ExtraSectionKind, string>
+  >({ education: "", training: "", languages: "", skills: "" });
 
   useEffect(() => setNameDraft(candidateName ?? ""), [candidateName]);
   useEffect(() => {
@@ -117,42 +140,123 @@ export function ExtraSectionsPanel({
             body={t(SECTION_KEYS[kind].body)}
           >
             <div data-testid={`profile-section-${kind}`}>
-              <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
-                {sections[kind].map((entry) => (
-                  <li key={entry}>{entry}</li>
-                ))}
-              </ul>
-              <label className="mt-3 block text-[13px] font-semibold">
-                {t("profile.editFact")}
-                <span className="ml-2 font-normal text-muted-foreground">
-                  {t("profile.sectionEditHint")}
-                </span>
-                <textarea
-                  value={drafts[kind]}
-                  onChange={(event) =>
-                    setDrafts({ ...drafts, [kind]: event.target.value })
-                  }
-                  rows={Math.min(5, Math.max(2, sections[kind].length))}
-                  data-testid={`profile-section-edit-${kind}`}
-                  className={inputClass}
-                />
-              </label>
-              <button
-                type="button"
-                data-testid={`profile-section-save-${kind}`}
-                onClick={() =>
-                  onUpdateSection(
-                    kind,
-                    drafts[kind]
-                      .split("\n")
-                      .map((entry) => entry.trim())
-                      .filter(Boolean),
-                  )
-                }
-                className={saveClass}
-              >
-                {t("profile.save")}
-              </button>
+              {entries ? (
+                <div className="flex flex-col gap-2">
+                  {entries
+                    .filter((item) => item.kind === kind)
+                    .map((item) => (
+                      <div
+                        key={item.originProposalId}
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        <input
+                          value={entryDrafts[item.originProposalId] ?? item.entry}
+                          onChange={(event) =>
+                            setEntryDrafts({
+                              ...entryDrafts,
+                              [item.originProposalId]: event.target.value,
+                            })
+                          }
+                          aria-label={t("profile.editFact")}
+                          data-testid={`profile-entry-edit-${kind}`}
+                          className="min-w-0 flex-1 rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                        />
+                        <button
+                          type="button"
+                          data-testid={`profile-entry-save-${kind}`}
+                          onClick={() =>
+                            onUpdateEntry?.(
+                              item.originProposalId,
+                              (
+                                entryDrafts[item.originProposalId] ??
+                                item.entry
+                              ).trim(),
+                            )
+                          }
+                          className="rounded-lg bg-primary px-3 py-2 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                        >
+                          {t("profile.save")}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`profile-entry-delete-${kind}`}
+                          onClick={() =>
+                            onDeleteEntry?.(item.originProposalId)
+                          }
+                          className="rounded-lg border bg-card px-3 py-2 text-[13px] font-medium transition-colors hover:bg-accent"
+                        >
+                          {t("profile.deleteEntry")}
+                        </button>
+                      </div>
+                    ))}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={newEntryDrafts[kind]}
+                      onChange={(event) =>
+                        setNewEntryDrafts({
+                          ...newEntryDrafts,
+                          [kind]: event.target.value,
+                        })
+                      }
+                      aria-label={t("profile.addEntry")}
+                      data-testid={`profile-entry-new-${kind}`}
+                      className="min-w-0 flex-1 rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                    />
+                    <button
+                      type="button"
+                      data-testid={`profile-entry-add-${kind}`}
+                      onClick={() => {
+                        const entry = newEntryDrafts[kind].trim();
+                        if (!entry) return;
+                        onAddEntry?.(kind, entry);
+                        setNewEntryDrafts({ ...newEntryDrafts, [kind]: "" });
+                      }}
+                      className="rounded-lg border bg-card px-3 py-2 text-[13px] font-medium transition-colors hover:bg-accent"
+                    >
+                      {t("profile.addEntry")}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
+                    {sections[kind].map((entry) => (
+                      <li key={entry}>{entry}</li>
+                    ))}
+                  </ul>
+                  <label className="mt-3 block text-[13px] font-semibold">
+                    {t("profile.editFact")}
+                    <span className="ml-2 font-normal text-muted-foreground">
+                      {t("profile.sectionEditHint")}
+                    </span>
+                    <textarea
+                      value={drafts[kind]}
+                      onChange={(event) =>
+                        setDrafts({ ...drafts, [kind]: event.target.value })
+                      }
+                      rows={Math.min(5, Math.max(2, sections[kind].length))}
+                      data-testid={`profile-section-edit-${kind}`}
+                      className={inputClass}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    data-testid={`profile-section-save-${kind}`}
+                    onClick={() =>
+                      onUpdateSection(
+                        kind,
+                        drafts[kind]
+                          .split("\n")
+                          .map((entry) => entry.trim())
+                          .filter(Boolean),
+                      )
+                    }
+                    className={saveClass}
+                  >
+                    {t("profile.save")}
+                  </button>
+                </>
+              )}
             </div>
           </ProfileSection>
         ))}

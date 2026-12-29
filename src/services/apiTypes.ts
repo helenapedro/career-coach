@@ -127,11 +127,20 @@ export interface CareerTextImportExperience {
   responsibilities: string | null;
 }
 
+/** The four profile sections as entry lines, empty when unstated. */
+export interface CareerTextImportSections {
+  education: string[];
+  training: string[];
+  languages: string[];
+  skills: string[];
+}
+
 export interface CareerTextImportResponse {
   importId: string;
   status: "PENDING_REVIEW" | "CONFIRMED";
   language: "en" | "pt" | null;
   experiences: CareerTextImportExperience[];
+  sections: CareerTextImportSections;
   /** False when the idempotency key replayed an earlier import. */
   created: boolean;
 }
@@ -143,7 +152,19 @@ export interface CareerTextImportConfirmationResponse {
   skippedDuplicates: number;
   confirmedFacts: number;
   originProposalIds: string[];
+  confirmedSections: number;
+  skippedSectionDuplicates: number;
+  sectionOriginProposalIds: string[];
   replayed: boolean;
+}
+
+/** One confirmed section entry after a create or edit. */
+export interface CareerSectionEntryResponse {
+  originProposalId: string;
+  section: "education" | "training" | "languages" | "skills";
+  category: string;
+  entry: string;
+  item: CareerProfileItemResponse;
 }
 
 export interface CareerExperienceResponse {

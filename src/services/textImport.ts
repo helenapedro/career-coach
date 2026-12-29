@@ -1,11 +1,21 @@
-import type { FactKey, Facts } from "../types";
-import type { CareerTextImportExperience } from "./apiTypes";
+import {
+  emptyExtraSections,
+  type ExtraSectionKind,
+  type ExtraSections,
+  type FactKey,
+  type Facts,
+} from "../types";
+import type {
+  CareerTextImportExperience,
+  CareerTextImportSections,
+} from "./apiTypes";
 
 /**
  * Mapping for the Real mode Quick Build text import: backend
- * snake_case experience fields to the client Facts shape, and
- * confirmation field errors (keyed experiences[0].start_date and
- * similar) back to the review input they belong to.
+ * snake_case experience fields to the client Facts shape, the four
+ * profile sections as entry lines, and confirmation field errors
+ * (keyed experiences[0].start_date and similar) back to the review
+ * input they belong to.
  */
 
 const TO_API: Record<FactKey, keyof CareerTextImportExperience> = {
@@ -47,6 +57,37 @@ export function importExperienceToApi(
     end_date: facts.endDate?.trim() ?? "",
     responsibilities: facts.responsibilities?.trim() ?? "",
   };
+}
+
+const SECTION_KINDS: ExtraSectionKind[] = [
+  "education",
+  "training",
+  "languages",
+  "skills",
+];
+
+/** Backend sections to the client shape; absent kinds read as empty. */
+export function sectionsFromImport(
+  sections: CareerTextImportSections | undefined,
+): ExtraSections {
+  const mapped = emptyExtraSections();
+  for (const kind of SECTION_KINDS) {
+    mapped[kind] = [...(sections?.[kind] ?? [])];
+  }
+  return mapped;
+}
+
+/** Edited sections for confirmation, trimmed, blanks dropped. */
+export function sectionsToApi(
+  sections: ExtraSections,
+): CareerTextImportSections {
+  const mapped = emptyExtraSections();
+  for (const kind of SECTION_KINDS) {
+    mapped[kind] = sections[kind]
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+  }
+  return mapped;
 }
 
 /** Field errors the review can place: "index:factKey" to message. */

@@ -30,8 +30,11 @@ never confused with real data:
   voice transcription and synthesis, and resume generation run
   against the real backend, and confirmed facts are saved to your
   career profile. Before sign-in, only the login screen is shown.
-  Quick Build imports work experience only; education, training,
-  languages, and skills sections stay local for now.
+  Quick Build imports work experience plus the education, training,
+  languages, and skills sections; confirmed section entries are
+  saved to the profile, edit and delete per entry on the profile
+  page, and render in the resume preview and PDF. A name edited on
+  the profile page and the summary still stay local for now.
 
 ## Stack
 
