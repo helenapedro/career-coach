@@ -78,9 +78,9 @@ export const en = {
   "resumes.title": "Resumes",
   "resumes.subtitle":
     "Your resume document, generated from the evidence in your profile.",
-  "resumes.cardTitle": "Your résumé starts with your experience",
+  "resumes.cardTitle": "Your resume starts with your profile",
   "resumes.cardBody":
-    "Confirm at least one experience in your interview, then generate your resume here from your confirmed details.",
+    "Add at least one experience, or an education, training, languages, or skills entry, then generate your resume here from your confirmed details.",
   "resumes.viewProfile": "View career profile",
   "question.employerNext":
     "Let's add another role. Which company or organization was it with?",
@@ -89,6 +89,7 @@ export const en = {
   "profile.confirmedExperiencesMany": "{count} experiences confirmed",
   "resumes.readyTitle": "Your resume is ready to generate",
   "resumes.includedCount": "Confirmed experiences included: {count}",
+  "resumes.includedSections": "Section entries included: {count}",
   "resumes.generate": "Generate resume",
   "resumes.successTitle": "Your resume was generated",
   "resumes.successBody":
@@ -96,7 +97,7 @@ export const en = {
   "resumes.downloadAgain": "Download again",
   "resumes.regenerate": "Regenerate",
   "resumes.prototypeNote":
-    "Prototype note: this PDF is generated in your browser from your confirmed experiences. Nothing is uploaded.",
+    "Prototype note: this PDF is generated in your browser from your confirmed profile. Nothing is uploaded.",
   "resumes.pdfExperience": "Professional Experience",
   "resumes.pdfFooter": "Generated with the Career Coach prototype",
   "resumes.fileName": "Alex-Morgan-Resume.pdf",
@@ -141,7 +142,7 @@ export const en = {
   "resumes.stale":
     "Your profile changed after your last download, so that file may be out of date. Download again to get the current version.",
   "resumes.previewNote":
-    "Live preview from your confirmed experiences. Edit your profile and this document updates.",
+    "Live preview from your confirmed profile. Edit your profile and this document updates.",
   "coaching.scope":
     "You said \"{value}\". To make your talent visible, tell me more: what exactly did you do, build, find, or deliver?",
   "coaching.tools":

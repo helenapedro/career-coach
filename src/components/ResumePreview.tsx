@@ -1,5 +1,6 @@
 import {
   emptyExtraSections,
+  hasSectionEntries,
   responsibilityBullets,
   type ConfirmedExperience,
   type ExtraSectionKind,
@@ -81,7 +82,9 @@ export function ResumePreview({
   const docT = (key: TranslationKey) => (doc ? doc[key] : t(key));
   const tagline =
     taglineProp ?? experiences[0]?.jobTitle ?? pending?.jobTitle;
-  const hasContent = experiences.length > 0 || pending !== null;
+  const hasContent =
+    experiences.length > 0 || pending !== null || hasSectionEntries(sections);
+  const hasExperience = experiences.length > 0 || pending !== null;
 
   const gapMarker = (kind: GapKind) => (
     <p
@@ -173,7 +176,7 @@ export function ResumePreview({
         </>
       )}
 
-      {hasContent && (
+      {hasExperience && (
         <>
           <h3 className="mt-[2em] text-[1.07em] font-bold uppercase tracking-[0.08em] text-primary">
             {docT("resumes.pdfExperience")}

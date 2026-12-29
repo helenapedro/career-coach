@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FileText, Globe, Sparkles } from "lucide-react";
-import { emptyFacts, type ImportPayload } from "../types";
+import { emptyFacts, hasSectionEntries, type ImportPayload } from "../types";
 import { useLanguage } from "../i18n/LanguageContext";
 import { parseImport, sampleResume } from "../services/resumeParser";
 import { ImportReview } from "./ImportReview";
@@ -38,7 +38,11 @@ export function QuickBuild({ hasDraft, onImport }: QuickBuildProps) {
     const result = parseImport(text, language);
     setPayload(result);
     setLangBannerDismissed(false);
-    setStage(result.experiences.length > 0 ? "review" : "fallback");
+    setStage(
+      result.experiences.length > 0 || hasSectionEntries(result.sections)
+        ? "review"
+        : "fallback",
+    );
   };
 
   const confirmFallback = () => {
@@ -150,7 +154,9 @@ export function QuickBuild({ hasDraft, onImport }: QuickBuildProps) {
         <>
           {langBanner}
           <p className="mt-4 text-sm font-medium" role="status">
-            {t("quick.found", { count: payload.experiences.length })}
+            {payload.experiences.length > 0
+              ? t("quick.found", { count: payload.experiences.length })
+              : t("quick.foundSectionsOnly")}
           </p>
           <ImportReview payload={payload} onChange={setPayload} />
           <div className="mt-4 flex flex-wrap gap-2">

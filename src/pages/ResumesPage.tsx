@@ -1,6 +1,13 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Download } from "lucide-react";
-import type { Depth, ExtraSectionKind, Mode, View } from "../types";
+import {
+  hasSectionEntries,
+  sectionEntryCount,
+  type Depth,
+  type ExtraSectionKind,
+  type Mode,
+  type View,
+} from "../types";
 import { en, type TranslationKey } from "../i18n/en";
 import { pt } from "../i18n/pt";
 import type { InterviewState } from "../hooks/useInterview";
@@ -51,6 +58,12 @@ export function ResumesPage({
 }: ResumesPageProps) {
   const { language, t } = useLanguage();
   const experiences = interview.confirmedExperiences;
+  // Sections alone are enough to generate: students and first-time
+  // job seekers may have education and skills before any work
+  // experience. Only a fully empty profile sees the empty state.
+  const sectionCount = sectionEntryCount(interview.extraSections);
+  const hasResumeContent =
+    experiences.length > 0 || hasSectionEntries(interview.extraSections);
   const [downloading, setDownloading] = useState(false);
   const [editingSummary, setEditingSummary] = useState(false);
   const [activeGap, setActiveGap] = useState<Gap | null>(null);
@@ -154,7 +167,7 @@ export function ResumesPage({
           if (next === "guided") onNavigate("interviews");
         }}
       />
-      {experiences.length === 0 ? (
+      {!hasResumeContent ? (
         <div className="flex max-w-2xl flex-col gap-5">
           <ResumesEmptyState
             onGoToInterview={() => onNavigate("interviews")}
@@ -166,6 +179,7 @@ export function ResumesPage({
           <div className="mx-auto w-full max-w-[760px]">
             <ResumeToolbar
               includedCount={experiences.length}
+              sectionCount={sectionCount}
               downloading={downloading}
               onEditSummary={() => setEditingSummary(true)}
               onRegenerateSummary={() => {

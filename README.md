@@ -11,7 +11,11 @@ conversation and turning it into a resume. It has three workspaces:
 - **Career Profile**: your confirmed evidence, organized by section,
   with inline edit and delete.
 - **Resumes**: the resume document generated from your profile, with
-  a live preview and PDF download.
+  a live preview and PDF download. Work experience is not required:
+  a profile with only education, training, languages, or skills
+  entries (a student, a first-time job seeker) can generate a resume
+  from those sections, with the experience section omitted. Only a
+  fully empty profile is blocked.
 
 The interface is available in English and Portuguese, switchable from
 the top bar. Voice is optional: Listen reads coach messages aloud,

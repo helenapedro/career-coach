@@ -79,9 +79,9 @@ export const pt: Record<TranslationKey, string> = {
   "resumes.title": "Currículos",
   "resumes.subtitle":
     "O documento do seu currículo, gerado a partir das evidências do perfil.",
-  "resumes.cardTitle": "O seu currículo começa com a sua experiência",
+  "resumes.cardTitle": "O seu currículo começa com o seu perfil",
   "resumes.cardBody":
-    "Confirme pelo menos uma experiência na entrevista e depois gere aqui o seu currículo a partir dos dados confirmados.",
+    "Adicione pelo menos uma experiência, ou uma entrada de educação, formação, línguas ou competências, e depois gere aqui o seu currículo a partir dos dados confirmados.",
   "resumes.viewProfile": "Ver perfil profissional",
   "question.employerNext":
     "Vamos adicionar outro cargo. Em que empresa ou organização foi?",
@@ -90,6 +90,7 @@ export const pt: Record<TranslationKey, string> = {
   "profile.confirmedExperiencesMany": "{count} experiências confirmadas",
   "resumes.readyTitle": "O seu currículo está pronto a gerar",
   "resumes.includedCount": "Experiências confirmadas incluídas: {count}",
+  "resumes.includedSections": "Entradas de secção incluídas: {count}",
   "resumes.generate": "Gerar currículo",
   "resumes.successTitle": "O seu currículo foi gerado",
   "resumes.successBody":
@@ -97,7 +98,7 @@ export const pt: Record<TranslationKey, string> = {
   "resumes.downloadAgain": "Transferir outra vez",
   "resumes.regenerate": "Gerar novamente",
   "resumes.prototypeNote":
-    "Nota do protótipo: este PDF é gerado no seu navegador a partir das experiências confirmadas. Nada é enviado para um servidor.",
+    "Nota do protótipo: este PDF é gerado no seu navegador a partir do perfil confirmado. Nada é enviado para um servidor.",
   "resumes.pdfExperience": "Experiência Profissional",
   "resumes.pdfFooter": "Gerado com o protótipo Career Coach",
   "resumes.fileName": "Alex-Morgan-Curriculo.pdf",
@@ -142,7 +143,7 @@ export const pt: Record<TranslationKey, string> = {
   "resumes.stale":
     "O seu perfil mudou depois da última transferência, por isso esse ficheiro pode estar desatualizado. Transfira outra vez para obter a versão atual.",
   "resumes.previewNote":
-    "Pré-visualização ao vivo a partir das experiências confirmadas. Edite o perfil e este documento atualiza.",
+    "Pré-visualização ao vivo a partir do perfil confirmado. Edite o perfil e este documento atualiza.",
   "coaching.scope":
     "Disse \"{value}\". Para tornar o seu talento visível, conte-me mais: o que fez, construiu, descobriu ou entregou exatamente?",
   "coaching.tools":

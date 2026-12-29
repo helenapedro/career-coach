@@ -3,6 +3,8 @@ import { useLanguage } from "../i18n/LanguageContext";
 
 interface ResumeToolbarProps {
   includedCount: number;
+  /** Confirmed section entries, shown when there is no experience. */
+  sectionCount?: number;
   downloading: boolean;
   onEditSummary: () => void;
   onRegenerateSummary: () => void;
@@ -12,6 +14,7 @@ interface ResumeToolbarProps {
 /** Actions above the resume sheet: summary edit, regenerate, download. */
 export function ResumeToolbar({
   includedCount,
+  sectionCount = 0,
   downloading,
   onEditSummary,
   onRegenerateSummary,
@@ -24,7 +27,9 @@ export function ResumeToolbar({
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-muted-foreground">
-        {t("resumes.includedCount", { count: includedCount })}
+        {includedCount > 0
+          ? t("resumes.includedCount", { count: includedCount })
+          : t("resumes.includedSections", { count: sectionCount })}
       </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={onEditSummary} className={bordered}>
