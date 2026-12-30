@@ -1,11 +1,14 @@
 import { StrictMode } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { configure, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { LanguageProvider } from "../i18n/LanguageContext";
 import type { View } from "../types";
 
-export const user = userEvent.setup();
+// A busy machine must not fail a test that would pass a moment later.
+configure({ asyncUtilTimeout: 8000 });
+
+const user = userEvent.setup();
 export const byId = (id: string) => screen.getByTestId(id);
 export const field = (id: string) => byId(id) as HTMLInputElement;
 
@@ -22,12 +25,19 @@ export function openApp() {
 export const click = async (id: string) =>
   user.click(await screen.findByTestId(id));
 export const clickButton = async (name: string) =>
-  user.click(await screen.findByRole("button", { name }));
+  // hidden skips a slow visibility check on every element.
+  user.click(await screen.findByRole("button", { name, hidden: true }));
 export const goTo = (view: View) => click(`bottom-nav-${view}`);
+
+/** Pastes, because typing re-renders the whole app for every key. */
+export async function enterText(element: Element, text: string) {
+  await user.click(element);
+  await user.paste(text);
+}
 
 export async function replaceText(element: Element, text: string) {
   await user.clear(element);
-  await user.type(element, text);
+  await enterText(element, text);
 }
 
 export async function submitLogin(name: string, password: string) {

@@ -17,12 +17,13 @@ import type {
   CareerTurnResponse,
   ResumeGenerationResponse,
 } from "./apiTypes";
+import { tokenStore } from "./tokenStore";
 
 /**
  * Real API client for the production Resume Feedback Platform,
  * mirroring how the real frontend calls it (src/services/api-client.ts,
  * auth.ts, career-profile.ts in ui_ai-powered-resume-feedback-platform):
- * Bearer token from localStorage, JSON bodies, multipart for audio,
+ * Bearer token from tokenStore, JSON bodies, multipart for audio,
  * binary fetch for synthesized speech.
  */
 
@@ -32,14 +33,6 @@ import type {
 const rawBase =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
 export const API_BASE_URL = rawBase.replace(/\/+$/, "").replace(/\/api$/, "");
-
-const TOKEN_KEY = "career-coach-token";
-
-export const tokenStore = {
-  get: () => localStorage.getItem(TOKEN_KEY),
-  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
-};
 
 export class ApiError extends Error {
   constructor(
@@ -136,7 +129,7 @@ export const authApi = {
     return response;
   },
   logout(): void {
-    tokenStore.clear();
+    tokenStore.signOut();
   },
 };
 

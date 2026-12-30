@@ -4,13 +4,13 @@ import { installFakeApi } from "./fakeApi";
 import {
   byId,
   click,
+  enterText,
   clickButton,
   field,
   goTo,
   openApp,
   replaceText,
   signIn,
-  user,
 } from "./appDriver";
 
 const ANSWER = "I worked at Contoso";
@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 async function send(text: string) {
-  await user.type(byId("composer-input"), text);
+  await enterText(byId("composer-input"), text);
   await clickButton("Send");
 }
 

@@ -6,8 +6,8 @@ import {
   authApi,
   emailFromToken,
   setUnauthorizedHandler,
-  tokenStore,
 } from "../services/apiClient";
+import { tokenStore } from "../services/tokenStore";
 
 const MODE_KEY = "career-coach-mode";
 
@@ -41,7 +41,7 @@ export function useAuth(): AuthState {
     localStorage.getItem(MODE_KEY) === "real" ? "real" : "demo",
   );
   const [email, setEmail] = useState<string | null>(() =>
-    emailFromToken(tokenStore.get()),
+    emailFromToken(tokenStore.sync().token),
   );
   const [sessionExpired, setSessionExpired] = useState(false);
   const [accountEpoch, setAccountEpoch] = useState(0);
@@ -50,15 +50,22 @@ export function useAuth(): AuthState {
   emailRef.current = email;
   const heldAccountRef = useRef(email);
 
-  useEffect(() => {
-    setUnauthorizedHandler(() => {
-      // A wrong password, or a call that outlived a sign-out, is not
-      // an expired session.
-      if (emailRef.current === null) return;
-      setEmail(null);
-      setSessionExpired(true);
-    });
+  const expire = useCallback(() => {
+    // A wrong password, or a call that outlived a sign-out, is not
+    // an expired session.
+    if (emailRef.current === null) return;
+    setEmail(null);
+    setSessionExpired(true);
   }, []);
+
+  const forget = useCallback(() => {
+    heldAccountRef.current = null;
+    setAccountEpoch((epoch) => epoch + 1);
+    setEmail(null);
+    setSessionExpired(false);
+  }, []);
+
+  useEffect(() => setUnauthorizedHandler(expire), [expire]);
 
   const enter = useCallback((typedEmail: string) => {
     const account = emailFromToken(tokenStore.get()) ?? typedEmail;
@@ -68,6 +75,25 @@ export function useAuth(): AuthState {
     setEmail(account);
     setSessionExpired(false);
   }, []);
+
+  // Follow sign-ins and sign-outs made in other tabs. Focus covers a
+  // storage event missed while this tab was frozen.
+  useEffect(() => {
+    const follow = () => {
+      const { token, changed, signedOut } = tokenStore.sync();
+      if (signedOut) forget();
+      if (!changed) return;
+      const account = emailFromToken(token);
+      if (account) enter(account);
+      else if (!signedOut) expire();
+    };
+    window.addEventListener("storage", follow);
+    window.addEventListener("focus", follow);
+    return () => {
+      window.removeEventListener("storage", follow);
+      window.removeEventListener("focus", follow);
+    };
+  }, [enter, expire, forget]);
 
   const setMode = useCallback((next: Mode) => {
     localStorage.setItem(MODE_KEY, next);
@@ -87,11 +113,8 @@ export function useAuth(): AuthState {
 
   const logout = useCallback(() => {
     authApi.logout();
-    heldAccountRef.current = null;
-    setAccountEpoch((epoch) => epoch + 1);
-    setEmail(null);
-    setSessionExpired(false);
-  }, []);
+    forget();
+  }, [forget]);
 
   return {
     mode,
