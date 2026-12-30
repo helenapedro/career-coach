@@ -56,11 +56,15 @@ export function useRealInterview(
   const nextId = useRef(1);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  // An answer refused with a 401 survives the login screen. It keeps
-  // its author, so another account never sees it.
-  const [unsent, setUnsent] = useState<{ email: string; text: string } | null>(
-    null,
-  );
+  // An answer the server did not save goes back to the composer, and
+  // survives the login screen. It keeps its key and session, so a
+  // resend is recognized as the same turn.
+  const [unsent, setUnsent] = useState<{
+    email: string;
+    text: string;
+    sessionId: string;
+    idempotencyKey: string;
+  } | null>(null);
   const [confirmedExperiences, setConfirmedExperiences] = useState<
     ConfirmedExperience[]
   >([]);
@@ -225,18 +229,25 @@ export function useRealInterview(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
 
-  useEffect(
-    () => () => {
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
       if (pollRef.current) window.clearInterval(pollRef.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const decide = useCallback(
-    async (decision: "ACCEPT" | "EDIT" | "REJECT", edited?: Facts) => {
+    /** Resolves to false when the server did not take the decision. */
+    async (
+      decision: "ACCEPT" | "EDIT" | "REJECT",
+      edited?: Facts,
+    ): Promise<boolean> => {
       const session = sessionRef.current;
       const proposal = proposalRef.current;
-      if (!session || !proposal || typing) return;
+      if (!session || !proposal || typing) return false;
+      let saved = false;
       setTyping(true);
       try {
         await careerApi.confirmProposal(
@@ -246,6 +257,7 @@ export function useRealInterview(
           session.version,
           edited ? factsToApi(edited) : undefined,
         );
+        saved = true;
         editingRef.current = null;
         if (decision === "REJECT") {
           setPhase("asking");
@@ -278,6 +290,7 @@ export function useRealInterview(
       } finally {
         setTyping(false);
       }
+      return saved;
     },
     [logActivity, refreshProfile, refreshSession, showError, touchProfile, typing],
   );
@@ -288,11 +301,26 @@ export function useRealInterview(
       const session = sessionRef.current;
       if (!text || typing || !session) return;
       events.onQuestionAnswered?.();
+      const messageId = nextId.current++;
       setMessages((prev) => [
         ...prev,
-        { id: nextId.current++, role: "user", kind: "text", text },
+        { id: messageId, role: "user", kind: "text", text },
       ]);
+      const idempotencyKey =
+        unsent?.text === text && unsent.sessionId === session.id
+          ? unsent.idempotencyKey
+          : crypto.randomUUID();
       setUnsent(null);
+      const giveBack = () => {
+        if (!accountEmail) return;
+        setMessages((prev) => prev.filter((m) => m.id !== messageId));
+        setUnsent({
+          email: accountEmail,
+          text,
+          sessionId: session.id,
+          idempotencyKey,
+        });
+      };
       setTyping(true);
       void (async () => {
         let delivered = false;
@@ -303,29 +331,35 @@ export function useRealInterview(
               [editingRef.current]: text,
             };
             setTyping(false);
-            await decide("EDIT", edited);
+            if (!(await decide("EDIT", edited))) giveBack();
             return;
           }
-          await careerApi.submitTurn(session.id, text, session.version);
+          await careerApi.submitTurn(
+            session.id,
+            text,
+            session.version,
+            idempotencyKey,
+          );
           delivered = true;
           await refreshSession();
         } catch (error) {
-          if (
-            !delivered &&
-            accountEmail &&
-            error instanceof ApiError &&
-            error.status === 401
-          ) {
-            setUnsent({ email: accountEmail, text });
-          }
           showError(error);
-          await refreshSession().catch(() => undefined);
+          const detail = await refreshSession().catch(() => null);
+          // The reply can get lost after the server saved the turn.
+          const lastAnswer = detail?.messages
+            .filter((message) => message.role === "USER")
+            .pop();
+          const savedAnyway =
+            detail !== null &&
+            detail.sessionVersion > session.version &&
+            lastAnswer?.content === text;
+          if (!delivered && !savedAnyway) giveBack();
         } finally {
           setTyping(false);
         }
       })();
     },
-    [accountEmail, decide, events, refreshSession, showError, typing],
+    [accountEmail, decide, events, refreshSession, showError, typing, unsent],
   );
 
   const editFact = useCallback((fact: FactKey) => {
@@ -484,6 +518,7 @@ export function useRealInterview(
     void (async () => {
       try {
         const job = await careerApi.generateResume(language);
+        if (!mountedRef.current) return;
         setGeneration({ status: job.status, errorDetail: job.errorDetail });
         if (job.status === "DONE" || job.status === "FAILED") return;
         if (pollRef.current) window.clearInterval(pollRef.current);

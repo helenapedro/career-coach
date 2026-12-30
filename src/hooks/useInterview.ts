@@ -96,7 +96,7 @@ export interface InterviewState {
   /** Real mode only: plain-language error to show, or null. */
   errorMessage?: string | null;
   clearError?: () => void;
-  /** Real mode: an answer the server refused because the session expired. */
+  /** Real mode: an answer the server did not save, to edit or resend. */
   unsentAnswer?: string | null;
   discardUnsentAnswer?: () => void;
   /** Real mode only: initial profile/session load in progress. */

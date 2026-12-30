@@ -385,6 +385,9 @@ export const en = {
   "activity.entryDeleted": "Entry deleted: {label}",
   "profile.addEntry": "Add entry",
   "profile.deleteEntry": "Delete entry",
+  "profile.deleteEntryTitle": "Delete this entry?",
+  "profile.deleteEntryBody":
+    "\"{label}\" will be removed from your profile. This cannot be undone.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

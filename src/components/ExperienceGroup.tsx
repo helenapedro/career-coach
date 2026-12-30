@@ -5,6 +5,7 @@ import {
   type ConfirmedExperience,
   type FactKey,
 } from "../types";
+import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { TranslationKey } from "../i18n/en";
 import { validateDateAnswer } from "../services/dateValidation";
@@ -184,37 +185,12 @@ export function ExperienceGroup({
       </ul>
 
       {confirmingDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-          role="alertdialog"
-          aria-modal="true"
-          aria-label={t("profile.deleteTitle")}
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-card p-6 shadow-lg">
-            <h3 className="text-base font-semibold">
-              {t("profile.deleteTitle")}
-            </h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t("profile.deleteBody", { label })}
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmingDelete(false)}
-                className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent"
-              >
-                {t("profile.cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={() => onDelete(experience.id)}
-                className="rounded-lg bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground transition-opacity hover:opacity-90"
-              >
-                {t("profile.deleteConfirm")}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDeleteDialog
+          title={t("profile.deleteTitle")}
+          body={t("profile.deleteBody", { label })}
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={() => onDelete(experience.id)}
+        />
       )}
     </article>
   );

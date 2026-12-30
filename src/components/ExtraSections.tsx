@@ -6,6 +6,7 @@ import type {
 } from "../types";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { TranslationKey } from "../i18n/en";
+import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
 import { ProfileSection } from "./ProfileSection";
 
 const SECTION_KEYS: Record<
@@ -81,6 +82,7 @@ export function ExtraSectionsPanel({
     Record<ExtraSectionKind, string>
   >({ education: "", training: "", languages: "", skills: "" });
   const [adding, setAdding] = useState<ExtraSectionKind | null>(null);
+  const [deleting, setDeleting] = useState<SectionEntry | null>(null);
 
   const addEntry = async (kind: ExtraSectionKind) => {
     const entry = newEntryDrafts[kind].trim();
@@ -201,9 +203,7 @@ export function ExtraSectionsPanel({
                         <button
                           type="button"
                           data-testid={`profile-entry-delete-${kind}`}
-                          onClick={() =>
-                            onDeleteEntry?.(item.originProposalId)
-                          }
+                          onClick={() => setDeleting(item)}
                           className="rounded-lg border bg-card px-3 py-2 text-[13px] font-medium transition-colors hover:bg-accent"
                         >
                           {t("profile.deleteEntry")}
@@ -277,6 +277,18 @@ export function ExtraSectionsPanel({
             </div>
           </ProfileSection>
         ))}
+
+      {deleting && (
+        <ConfirmDeleteDialog
+          title={t("profile.deleteEntryTitle")}
+          body={t("profile.deleteEntryBody", { label: deleting.entry })}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            onDeleteEntry?.(deleting.originProposalId);
+            setDeleting(null);
+          }}
+        />
+      )}
     </>
   );
 }

@@ -68,11 +68,17 @@ export function setUnauthorizedHandler(handler: () => void): void {
   onUnauthorized = handler;
 }
 
-async function parseError(response: Response): Promise<ApiError> {
+/** sentToken is what the failed call carried, or null. */
+async function parseError(
+  response: Response,
+  sentToken: string | null,
+): Promise<ApiError> {
   const body = (await response
     .json()
     .catch(() => null)) as ApiErrorBody | null;
-  if (response.status === 401) {
+  // A late refusal of an older token says nothing about the account
+  // signed in now.
+  if (response.status === 401 && sentToken === tokenStore.get()) {
     tokenStore.clear();
     onUnauthorized?.();
   }
@@ -105,7 +111,7 @@ async function request<T>(
   } catch {
     throw new NetworkError();
   }
-  if (!response.ok) throw await parseError(response);
+  if (!response.ok) throw await parseError(response, token);
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
 }
@@ -184,15 +190,17 @@ export const careerApi = {
       `/career-profile/sessions/${sessionId}`,
     ),
 
+  /** Resending the same answer must reuse its idempotency key. */
   submitTurn: (
     sessionId: string,
     message: string,
     expectedSessionVersion: number,
+    idempotencyKey: string,
   ) =>
     post<CareerTurnResponse>(`/career-profile/sessions/${sessionId}/messages`, {
       message,
       expectedSessionVersion,
-      idempotencyKey: crypto.randomUUID(),
+      idempotencyKey,
     }),
 
   confirmProposal: (
@@ -270,7 +278,7 @@ export const careerApi = {
     } catch {
       throw new NetworkError();
     }
-    if (!response.ok) throw await parseError(response);
+    if (!response.ok) throw await parseError(response, token);
     return response.blob();
   },
 

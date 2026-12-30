@@ -91,6 +91,13 @@ export function useRealQuickBuild(actions: RealQuickBuildActions) {
     already: boolean;
   } | null>(null);
   const attemptRef = useRef(restored?.attempt ?? null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Runs after every render: the store is a ref, so this is cheap,
   // and it always holds the attempt key that a retry must reuse.
@@ -182,6 +189,9 @@ export function useRealQuickBuild(actions: RealQuickBuildActions) {
           if (!inProgress || attempt >= 4) throw caught;
           setWaiting(true);
           await wait(1500);
+          // Gone from the screen, perhaps because someone else signed
+          // in: retrying would send this text to their account.
+          if (!mountedRef.current) return;
         }
       }
     } catch (caught) {
