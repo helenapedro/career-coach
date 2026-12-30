@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hasSectionEntries, type Depth, type View } from "./types";
 import { useInterview } from "./hooks/useInterview";
 import { useRealInterview } from "./hooks/useRealInterview";
-import { useAuth } from "./hooks/useAuth";
+import { useAuth, type AuthState } from "./hooks/useAuth";
 import { usePrototypeMetrics } from "./hooks/usePrototypeMetrics";
 import { mockInterviewService } from "./services/interviewService";
 import { Sidebar } from "./components/Sidebar";
@@ -13,12 +13,22 @@ import { InterviewsPage } from "./pages/InterviewsPage";
 import { CareerProfilePage } from "./pages/CareerProfilePage";
 import { ResumesPage } from "./pages/ResumesPage";
 
+/**
+ * The account boundary. Everything below it is rebuilt when the
+ * account changes, so no state can pass from one person to the next.
+ * Keep account data inside Workspace; state added here, in a module
+ * variable, or in localStorage escapes the reset.
+ */
 export default function App() {
+  const auth = useAuth();
+  return <Workspace key={auth.accountEpoch} auth={auth} />;
+}
+
+function Workspace({ auth }: { auth: AuthState }) {
   const [view, setView] = useState<View>("interviews");
   // Hybrid by default: Quick Build first, Guided Build on request or
   // when an important gap earns an offer. The user controls the depth.
   const [depth, setDepth] = useState<Depth>("quick");
-  const auth = useAuth();
   const metrics = usePrototypeMetrics();
   const events = useMemo(
     () => ({
@@ -51,13 +61,6 @@ export default function App() {
     if (hasDraft) metrics.markFirstDraft();
   }, [hasDraft, metrics]);
 
-  // Logging out on purpose drops unfinished Quick Build text; only an
-  // expired session keeps it for the next sign-in.
-  const logout = () => {
-    realInterview.quickDrafts?.save(null);
-    auth.logout();
-  };
-
   const needsLogin = auth.mode === "real" && auth.email === null;
 
   // Signing in always lands on Interviews, whatever page was open
@@ -80,7 +83,7 @@ export default function App() {
           mode={auth.mode}
           email={auth.email}
           onModeChange={auth.setMode}
-          onLogout={logout}
+          onLogout={auth.logout}
           loginOnly
         />
         <main className="flex flex-1 items-center justify-center px-4 py-10">
@@ -110,7 +113,7 @@ export default function App() {
           mode={auth.mode}
           email={auth.email}
           onModeChange={auth.setMode}
-          onLogout={logout}
+          onLogout={auth.logout}
         />
         <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-5 md:px-10 md:pb-8 md:pt-8">
           {view === "interviews" && (

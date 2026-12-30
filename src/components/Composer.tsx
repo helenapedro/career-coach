@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Mic, Paperclip, SendHorizontal } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useDictation, useInterimTranscript } from "../hooks/useSpeech";
@@ -27,6 +27,14 @@ export function Composer({
 }: ComposerProps) {
   const { language, t } = useLanguage();
   const [draft, setDraft] = useState(restoredDraft ?? "");
+  // An answer can also come back while the composer is open. Anything
+  // dictated in the meantime stays after it.
+  useEffect(() => {
+    if (!restoredDraft) return;
+    setDraft((prev) =>
+      !prev || prev === restoredDraft ? restoredDraft : `${restoredDraft} ${prev}`,
+    );
+  }, [restoredDraft]);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Mode } from "../types";
 import {
   ApiError,
@@ -16,6 +16,12 @@ export interface AuthState {
   setMode: (mode: Mode) => void;
   /** Signed-in email in Real mode, null when signed out. */
   email: string | null;
+  /**
+   * Changes when the app must forget everything it holds: on sign-out,
+   * and when a different account signs in. An expired session keeps
+   * it, so the same person gets their unfinished work back.
+   */
+  accountEpoch: number;
   /** True when a 401 ended the session; login screen explains. */
   sessionExpired: boolean;
   login: (email: string, password: string) => Promise<void>;
@@ -38,12 +44,29 @@ export function useAuth(): AuthState {
     emailFromToken(tokenStore.get()),
   );
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [accountEpoch, setAccountEpoch] = useState(0);
+  // Signed-in account now, and the last one whose state is still held.
+  const emailRef = useRef(email);
+  emailRef.current = email;
+  const heldAccountRef = useRef(email);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      // A wrong password, or a call that outlived a sign-out, is not
+      // an expired session.
+      if (emailRef.current === null) return;
       setEmail(null);
       setSessionExpired(true);
     });
+  }, []);
+
+  const enter = useCallback((typedEmail: string) => {
+    const account = emailFromToken(tokenStore.get()) ?? typedEmail;
+    if (heldAccountRef.current !== null && heldAccountRef.current !== account)
+      setAccountEpoch((epoch) => epoch + 1);
+    heldAccountRef.current = account;
+    setEmail(account);
+    setSessionExpired(false);
   }, []);
 
   const setMode = useCallback((next: Mode) => {
@@ -54,23 +77,32 @@ export function useAuth(): AuthState {
 
   const login = useCallback(async (email: string, password: string) => {
     await authApi.login({ email, password });
-    setEmail(emailFromToken(tokenStore.get()) ?? email);
-    setSessionExpired(false);
-  }, []);
+    enter(email);
+  }, [enter]);
 
   const register = useCallback(async (email: string, password: string) => {
     await authApi.register({ email, password });
-    setEmail(emailFromToken(tokenStore.get()) ?? email);
-    setSessionExpired(false);
-  }, []);
+    enter(email);
+  }, [enter]);
 
   const logout = useCallback(() => {
     authApi.logout();
+    heldAccountRef.current = null;
+    setAccountEpoch((epoch) => epoch + 1);
     setEmail(null);
     setSessionExpired(false);
   }, []);
 
-  return { mode, setMode, email, sessionExpired, login, register, logout };
+  return {
+    mode,
+    setMode,
+    email,
+    accountEpoch,
+    sessionExpired,
+    login,
+    register,
+    logout,
+  };
 }
 
 /** Maps an auth failure to a translation key plus server message. */

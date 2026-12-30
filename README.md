@@ -79,6 +79,20 @@ npm run build
 npm run preview
 ```
 
+## Test
+
+```bash
+npm test
+```
+
+Tests run the whole app against an in-memory API (`src/test/fakeApi.ts`)
+and never reach a real backend.
+
+Account data belongs inside `Workspace` in `src/App.tsx`, which is
+rebuilt when the account changes. When you add a field the client keeps
+for an account, also fill it in `leaveTracesAsAlpha` in
+`src/test/accountIsolation.test.tsx`, so the two-account test covers it.
+
 ## Project structure
 
 ```text
@@ -89,5 +103,6 @@ src/
   i18n/              English and Portuguese copy
   pages/             Interviews, Career Profile, Resumes
   services/          API client and DTOs, parsing, gaps, summary, PDF
+  test/              App tests and the in-memory API
   types.ts           Shared types
 ```

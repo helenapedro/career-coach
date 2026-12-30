@@ -388,4 +388,7 @@ export const pt: Record<TranslationKey, string> = {
   "activity.entryDeleted": "Entrada apagada: {label}",
   "profile.addEntry": "Adicionar entrada",
   "profile.deleteEntry": "Apagar entrada",
+  "profile.deleteEntryTitle": "Apagar esta entrada?",
+  "profile.deleteEntryBody":
+    "\"{label}\" será removida do seu perfil. Esta ação não pode ser anulada.",
 };
