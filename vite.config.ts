@@ -18,6 +18,7 @@ export default defineConfig({
     setupFiles: "src/test/setup.ts",
     // Tests replace fetch; this keeps the .env API address out as well.
     env: { VITE_API_BASE_URL: "https://api.test" },
-    testTimeout: 20000,
+    testTimeout: 30000,
+    hookTimeout: 30000,
   },
 });

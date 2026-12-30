@@ -4,6 +4,7 @@ import { installFakeApi } from "./fakeApi";
 import {
   byId,
   click,
+  enterText,
   clickButton,
   field,
   goTo,
@@ -12,7 +13,6 @@ import {
   replaceText,
   signIn,
   submitLogin,
-  user,
 } from "./appDriver";
 
 /** Every value account A types contains this, so any leak is findable. */
@@ -34,19 +34,19 @@ afterEach(() => {
  */
 async function leaveTracesAsAlpha() {
   await click("depth-guided");
-  await user.type(byId("composer-input"), `${MARK} answer`);
+  await enterText(byId("composer-input"), `${MARK} answer`);
   await clickButton("Send");
   await screen.findByText("alpha@example.com reply");
 
   api.turnOutcomes.push("agentDown");
-  await user.type(byId("composer-input"), `${MARK} failed answer`);
+  await enterText(byId("composer-input"), `${MARK} failed answer`);
   await clickButton("Send");
   await screen.findByTestId("chat-error");
 
   await goTo("profile");
   await replaceText(byId("profile-name"), `${MARK} name`);
   await click("profile-name-save");
-  await user.type(byId("profile-entry-new-skills"), `${MARK} entry`);
+  await enterText(byId("profile-entry-new-skills"), `${MARK} entry`);
   await click("profile-entry-add-skills");
   await waitFor(() =>
     expect(screen.getAllByTestId("profile-entry-edit-skills")).toHaveLength(2),
@@ -63,7 +63,7 @@ async function leaveTracesAsAlpha() {
 
   await goTo("interviews");
   await click("depth-quick");
-  await user.type(byId("quick-text"), `${MARK} pasted resume`);
+  await enterText(byId("quick-text"), `${MARK} pasted resume`);
 }
 
 /** What B sees in a browser that A never used. */
@@ -133,7 +133,7 @@ describe("two accounts in one tab", () => {
     openApp();
     await click("mode-real");
     await signIn("alpha");
-    await user.type(byId("quick-text"), `${MARK} pasted`);
+    await enterText(byId("quick-text"), `${MARK} pasted`);
     await click("quick-build-button");
     await waitFor(() =>
       expect(api.calls.some((c) => c.path.endsWith("/import/text"))).toBe(true),
