@@ -4,7 +4,7 @@ export const en = {
   "app.name": "Career Coach",
   "nav.workspace": "Workspace",
   "nav.profile": "Career Profile",
-  "nav.interviews": "Interviews",
+  "nav.interviews": "Build profile",
   "nav.resumes": "Resumes",
   "user.workspace": "Personal workspace",
   "profile.completion": "Profile completion",
@@ -388,6 +388,60 @@ export const en = {
   "profile.deleteEntryTitle": "Delete this entry?",
   "profile.deleteEntryBody":
     "\"{label}\" will be removed from your profile. This cannot be undone.",
+  "demo.tag": "Demo only",
+  "demo.tagHint":
+    "Sample feature: it is not saved and Real mode does not have it.",
+  "demo.reset": "Reset demo",
+  "demo.resetTitle": "Reset the demo?",
+  "demo.resetBody":
+    "Everything you added in this demo session will be cleared. This cannot be undone.",
+  "nav.confirmedCount": "{count} confirmed",
+  "chat.voiceReview":
+    "Speech is written here for you to check. It is never sent on its own.",
+  "chat.sampleAnswer": "Insert sample answer",
+  "quick.sampleFirstJob": "Use a first-job sample",
+  "quick.clear": "Clear text",
+  "quick.undoClear": "Undo clear",
+  "quick.toReview": "{count} to review",
+  "quick.confirmPart": "Confirm only this",
+  "quick.partNote": "You can also confirm one finding at a time.",
+  "profile.filterLabel": "Show one section",
+  "profile.filterAll": "All",
+  "profile.sectionEmpty": "Nothing here yet.",
+  "header.role": "Target role",
+  "header.email": "Contact email",
+  "header.location": "Location",
+  "header.note": "These appear on the demo resume. They are not saved.",
+  "header.save": "Apply to demo resume",
+  "topic.label": "Interview topic",
+  "topic.choose": "Choose what to talk about.",
+  "topic.askEducation":
+    "Which qualification or degree would you like to add? Include the school and the years if you remember them.",
+  "topic.askTraining":
+    "Which course, training or certificate would you like to add? Include who provided it and the year.",
+  "topic.askLanguages":
+    "Which languages do you speak, and how well do you speak each one?",
+  "topic.askSkills":
+    "Which skills would you like to add? For example, tools you use or things you know how to do.",
+  "topic.reviewTitle": "Check this before adding it",
+  "topic.fieldTitle": "Title",
+  "topic.fieldInstitution": "Institution",
+  "topic.fieldDates": "Dates",
+  "topic.discard": "Discard",
+  "topic.saved":
+    "Added to your demo profile. You can add another or choose another topic.",
+  "preview.confirmedCount": "Live draft: {count} confirmed",
+  "preview.editProfile": "Edit profile",
+  "preview.openResume": "Open resume",
+  "resumes.leftOut": "Left out because they are empty: {sections}.",
+  "resumes.workOptional": "You can create a resume without work experience.",
+  "options.title": "Resume style",
+  "options.note": "These options change the demo resume only.",
+  "options.font": "Font",
+  "options.sans": "Modern",
+  "options.serif": "Classic",
+  "options.summary": "Include the summary",
+  "options.text": "Download as text",
 } as const;
 
 export type TranslationKey = keyof typeof en;

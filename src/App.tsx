@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { hasSectionEntries, type Depth, type View } from "./types";
+import { hasSectionEntries, sectionEntryCount, type Depth, type View } from "./types";
 import { useInterview } from "./hooks/useInterview";
 import { useRealInterview } from "./hooks/useRealInterview";
 import { useAuth, type AuthState } from "./hooks/useAuth";
 import { usePrototypeMetrics } from "./hooks/usePrototypeMetrics";
 import { mockInterviewService } from "./services/interviewService";
+import { useLanguage } from "./i18n/LanguageContext";
+import { ConfirmDeleteDialog } from "./components/ConfirmDeleteDialog";
+import type { ResumeStyle } from "./components/ResumeOptions";
 import { Sidebar } from "./components/Sidebar";
 import { BottomNav } from "./components/BottomNav";
 import { TopBar } from "./components/TopBar";
@@ -21,10 +24,30 @@ import { ResumesPage } from "./pages/ResumesPage";
  */
 export default function App() {
   const auth = useAuth();
-  return <Workspace key={auth.accountEpoch} auth={auth} />;
+  // Resetting the demo rebuilds the workspace in the same way.
+  const [demoRun, setDemoRun] = useState(0);
+  return (
+    <Workspace
+      key={`${auth.accountEpoch}:${demoRun}`}
+      auth={auth}
+      onResetDemo={() => setDemoRun((run) => run + 1)}
+    />
+  );
 }
 
-function Workspace({ auth }: { auth: AuthState }) {
+function Workspace({
+  auth,
+  onResetDemo,
+}: {
+  auth: AuthState;
+  onResetDemo: () => void;
+}) {
+  const { t } = useLanguage();
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [resumeStyle, setResumeStyle] = useState<ResumeStyle>({
+    serif: false,
+    includeSummary: true,
+  });
   const [view, setView] = useState<View>("interviews");
   // Hybrid by default: Quick Build first, Guided Build on request or
   // when an important gap earns an offer. The user controls the depth.
@@ -60,6 +83,10 @@ function Workspace({ auth }: { auth: AuthState }) {
   useEffect(() => {
     if (hasDraft) metrics.markFirstDraft();
   }, [hasDraft, metrics]);
+
+  const confirmedTotal =
+    interview.confirmedExperiences.length +
+    sectionEntryCount(interview.extraSections);
 
   const needsLogin = auth.mode === "real" && auth.email === null;
 
@@ -104,6 +131,7 @@ function Workspace({ auth }: { auth: AuthState }) {
         candidateName={interview.candidateName}
         collectedCount={interview.collectedCount}
         confirmedExperienceCount={interview.confirmedExperiences.length}
+        confirmedTotal={confirmedTotal}
         justConfirmed={interview.phase === "confirmed"}
         onNavigate={setView}
       />
@@ -123,6 +151,8 @@ function Workspace({ auth }: { auth: AuthState }) {
               depth={depth}
               onDepthChange={setDepth}
               onNavigate={setView}
+              onTopicAnswered={metrics.recordQuestionAnswered}
+              onResetDemo={() => setConfirmingReset(true)}
             />
           )}
           {view === "profile" && (
@@ -138,11 +168,26 @@ function Workspace({ auth }: { auth: AuthState }) {
               dismissedGapIds={dismissedGapIds}
               onDismissGap={dismissGap}
               onNavigate={setView}
+              resumeStyle={resumeStyle}
+              onResumeStyle={setResumeStyle}
             />
           )}
         </main>
       </div>
-      <BottomNav view={view} onNavigate={setView} />
+      <BottomNav
+        view={view}
+        confirmedTotal={confirmedTotal}
+        onNavigate={setView}
+      />
+      {confirmingReset && (
+        <ConfirmDeleteDialog
+          title={t("demo.resetTitle")}
+          body={t("demo.resetBody")}
+          confirmLabel={t("demo.reset")}
+          onCancel={() => setConfirmingReset(false)}
+          onConfirm={onResetDemo}
+        />
+      )}
     </div>
   );
 }

@@ -16,6 +16,8 @@ interface ComposerProps {
   restoredDraft?: string | null;
   /** Called when the user types, after which the draft is theirs. */
   onDraftEdited?: () => void;
+  /** Demo only: an example answer the user can place in the box. */
+  sampleAnswer?: string;
 }
 
 export function Composer({
@@ -24,6 +26,7 @@ export function Composer({
   onTranscribeRecording,
   restoredDraft,
   onDraftEdited,
+  sampleAnswer,
 }: ComposerProps) {
   const { language, t } = useLanguage();
   const [draft, setDraft] = useState(restoredDraft ?? "");
@@ -180,6 +183,20 @@ export function Composer({
           {t("chat.enterToSend")}
         </span>
         <span>{t(onTranscribeRecording ? "chat.realVoice" : "chat.demoVoice")}</span>
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
+        <span>{t("chat.voiceReview")}</span>
+        {sampleAnswer && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => setDraft(sampleAnswer)}
+            data-testid="sample-answer"
+            className="rounded-lg border bg-card px-3 py-1.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+          >
+            {t("chat.sampleAnswer")}
+          </button>
+        )}
       </div>
     </form>
   );

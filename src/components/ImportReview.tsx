@@ -1,16 +1,13 @@
 import { AlertTriangle } from "lucide-react";
-import type {
-  ExtraSectionKind,
-  FactKey,
-  ImportPayload,
-} from "../types";
+import type { ExtraSectionKind, FactKey, ImportPayload } from "../types";
+import { DemoTag } from "./DemoTag";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { TranslationKey } from "../i18n/en";
-import {
-  importWarnings,
-  type ImportWarningKind,
-} from "../services/confidence";
+import { importWarnings, type ImportWarningKind } from "../services/confidence";
 import type { ImportFieldErrors } from "../services/textImport";
+
+/** One experience by position, or one whole section. */
+export type ImportPart = { experience: number } | { section: ExtraSectionKind };
 
 interface ImportReviewProps {
   payload: ImportPayload;
@@ -20,6 +17,11 @@ interface ImportReviewProps {
    * the name and tagline fields (which would not be saved) are hidden.
    */
   hideIdentity?: boolean;
+  /**
+   * Demo only: confirm one finding and leave the rest under review.
+   * The API confirms an import as a whole.
+   */
+  onConfirmPart?: (part: ImportPart) => void;
   /** Backend confirmation errors, keyed "index:factKey". */
   fieldErrors?: ImportFieldErrors;
 }
@@ -56,6 +58,7 @@ export function ImportReview({
   payload,
   onChange,
   hideIdentity = false,
+  onConfirmPart,
   fieldErrors = {},
 }: ImportReviewProps) {
   const { t } = useLanguage();
@@ -128,6 +131,18 @@ export function ImportReview({
     </div>
   );
 
+  const confirmPart = (part: ImportPart, testId: string) =>
+    onConfirmPart && (
+      <button
+        type="button"
+        data-testid={testId}
+        onClick={() => onConfirmPart(part)}
+        className="rounded-lg bg-primary px-3 py-1.5 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+      >
+        {t("quick.confirmPart")}
+      </button>
+    );
+
   return (
     <div data-testid="import-review" className="mt-4 flex flex-col gap-4">
       <div>
@@ -135,6 +150,12 @@ export function ImportReview({
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           {t("quick.reviewBody")}
         </p>
+        {onConfirmPart && (
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+            <DemoTag />
+            {t("quick.partNote")}
+          </p>
+        )}
       </div>
 
       {warnings.length > 0 && (
@@ -156,20 +177,20 @@ export function ImportReview({
       )}
 
       {!hideIdentity && (
-      <div className="grid gap-3 sm:grid-cols-2">
-        {field(
-          t("quick.name"),
-          payload.name ?? "",
-          (value) => onChange({ ...payload, name: value || null }),
-          "import-name",
-        )}
-        {field(
-          t("quick.tagline"),
-          payload.tagline ?? "",
-          (value) => onChange({ ...payload, tagline: value || null }),
-          "import-tagline",
-        )}
-      </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {field(
+            t("quick.name"),
+            payload.name ?? "",
+            (value) => onChange({ ...payload, name: value || null }),
+            "import-name",
+          )}
+          {field(
+            t("quick.tagline"),
+            payload.tagline ?? "",
+            (value) => onChange({ ...payload, tagline: value || null }),
+            "import-tagline",
+          )}
+        </div>
       )}
 
       {payload.experiences.map((experience, index) => (
@@ -226,52 +247,60 @@ export function ImportReview({
             />
           </label>
           {errorNote(index, "responsibilities")}
-          {payload.experiences.length > 1 && (
-            <button
-              type="button"
-              data-testid={`import-remove-${index}`}
-              onClick={() =>
-                onChange({
-                  ...payload,
-                  experiences: payload.experiences.filter(
-                    (_, i) => i !== index,
-                  ),
-                })
-              }
-              className="mt-3 rounded-lg border bg-card px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-accent"
-            >
-              {t("quick.removeExperience")}
-            </button>
-          )}
+          <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+            {confirmPart({ experience: index }, `import-confirm-${index}`)}
+            {(payload.experiences.length > 1 || onConfirmPart) && (
+              <button
+                type="button"
+                data-testid={`import-remove-${index}`}
+                onClick={() =>
+                  onChange({
+                    ...payload,
+                    experiences: payload.experiences.filter(
+                      (_, i) => i !== index,
+                    ),
+                  })
+                }
+                className="rounded-lg border bg-card px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-accent"
+              >
+                {t("quick.removeExperience")}
+              </button>
+            )}
+          </div>
         </fieldset>
       ))}
 
       {(Object.keys(SECTION_KEYS) as ExtraSectionKind[])
         .filter((kind) => payload.sections[kind].length > 0)
         .map((kind) => (
-          <label key={kind} className="block text-[13px] font-semibold">
-            {t(SECTION_KEYS[kind])}
-            <span className="ml-2 font-normal text-muted-foreground">
-              {t("quick.sectionHint")}
-            </span>
-            <textarea
-              value={payload.sections[kind].join("\n")}
-              onChange={(event) =>
-                onChange({
-                  ...payload,
-                  sections: {
-                    ...payload.sections,
-                    // Kept exactly as typed: trimming here would eat
-                    // each space and new line. Confirming cleans up.
-                    [kind]: event.target.value.split("\n"),
-                  },
-                })
-              }
-              rows={Math.min(5, Math.max(2, payload.sections[kind].length))}
-              data-testid={`import-section-${kind}`}
-              className={inputClass}
-            />
-          </label>
+          <div key={kind}>
+            <label className="block text-[13px] font-semibold">
+              {t(SECTION_KEYS[kind])}
+              <span className="ml-2 font-normal text-muted-foreground">
+                {t("quick.sectionHint")}
+              </span>
+              <textarea
+                value={payload.sections[kind].join("\n")}
+                onChange={(event) =>
+                  onChange({
+                    ...payload,
+                    sections: {
+                      ...payload.sections,
+                      // Kept exactly as typed: trimming here would eat
+                      // each space and new line. Confirming cleans up.
+                      [kind]: event.target.value.split("\n"),
+                    },
+                  })
+                }
+                rows={Math.min(5, Math.max(2, payload.sections[kind].length))}
+                data-testid={`import-section-${kind}`}
+                className={inputClass}
+              />
+            </label>
+            <div className="mt-2 empty:hidden">
+              {confirmPart({ section: kind }, `import-confirm-${kind}`)}
+            </div>
+          </div>
         ))}
     </div>
   );

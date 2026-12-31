@@ -88,6 +88,15 @@ export const emptyExtraSections = (): ExtraSections => ({
   skills: [],
 });
 
+/** Which profile section is shown on Career Profile. */
+export type ProfileFilter = "all" | "work" | ExtraSectionKind;
+
+/** Header details for the demo resume. The API does not store them. */
+export interface ContactDetails {
+  email: string;
+  location: string;
+}
+
 /** How many confirmed section entries the profile holds. */
 export const sectionEntryCount = (sections: ExtraSections): number =>
   sections.education.length +
@@ -137,6 +146,9 @@ export interface ImportPayload {
   /** Pasted text minus the name, headings, and section entries. */
   leftover?: string;
 }
+
+/** Findings shown in the live preview before they are confirmed. */
+export type PendingImport = Pick<ImportPayload, "experiences" | "sections">;
 
 /** One entry in the profile activity list, newest first. */
 export interface ActivityEntry {

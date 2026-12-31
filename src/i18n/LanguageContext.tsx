@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -22,6 +23,11 @@ const LanguageContext = createContext<LanguageState | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<Language>("en");
+
+  // Tells browsers and screen readers which language the page is in.
+  useEffect(() => {
+    document.documentElement.lang = language === "pt" ? "pt-PT" : "en";
+  }, [language]);
 
   const t = useCallback(
     (key: TranslationKey, params?: Record<string, string | number>) => {

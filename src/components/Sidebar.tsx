@@ -8,11 +8,12 @@ import {
 import type { View } from "../types";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { TranslationKey } from "../i18n/en";
+import { CountBadge } from "./CountBadge";
 
 const NAV_ITEMS: { view: View; icon: LucideIcon; labelKey: TranslationKey }[] =
   [
-    { view: "profile", icon: UserRound, labelKey: "nav.profile" },
     { view: "interviews", icon: MessagesSquare, labelKey: "nav.interviews" },
+    { view: "profile", icon: UserRound, labelKey: "nav.profile" },
     { view: "resumes", icon: FileText, labelKey: "nav.resumes" },
   ];
 
@@ -21,6 +22,8 @@ interface SidebarProps {
   candidateName: string | null;
   collectedCount: number;
   confirmedExperienceCount: number;
+  /** Everything confirmed: experiences and section entries. */
+  confirmedTotal: number;
   /** True right after a confirmation, before the next cycle starts. */
   justConfirmed: boolean;
   onNavigate: (view: View) => void;
@@ -31,6 +34,7 @@ export function Sidebar({
   candidateName,
   collectedCount,
   confirmedExperienceCount,
+  confirmedTotal,
   justConfirmed,
   onNavigate,
 }: SidebarProps) {
@@ -95,6 +99,9 @@ export function Sidebar({
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden />
               <span className="flex-1">{t(labelKey)}</span>
+              {itemView === "profile" && confirmedTotal > 0 && (
+                <CountBadge count={confirmedTotal} />
+              )}
               {active && (
                 <span className="hidden h-1.5 w-1.5 rounded-full bg-primary md:block" />
               )}
