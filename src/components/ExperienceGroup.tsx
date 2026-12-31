@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Briefcase, Check, Pencil, Trash2 } from "lucide-react";
 import {
   FACT_ORDER,
@@ -17,21 +17,32 @@ interface ExperienceGroupProps {
   onDelete: (id: number) => void;
 }
 
+/** Lets the job switcher settle an open edit before it hides the card. */
+export interface ExperienceHandle {
+  /** True when an open edit differs from the saved value. */
+  isDirty: () => boolean;
+  /** Saves the open edit; false when it is not valid. */
+  save: () => boolean;
+  discard: () => void;
+  focusField: () => void;
+}
+
 /**
  * One confirmed experience as structured evidence: fact rows with source
  * notes and inline editing, not document styling. The resume document
  * lives on the Resumes page.
  */
-export function ExperienceGroup({
-  experience,
-  onUpdateFact,
-  onDelete,
-}: ExperienceGroupProps) {
+export const ExperienceGroup = forwardRef<
+  ExperienceHandle,
+  ExperienceGroupProps
+>(function ExperienceGroup({ experience, onUpdateFact, onDelete }, ref) {
   const { language, t } = useLanguage();
   const [editingFact, setEditingFact] = useState<FactKey | null>(null);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const deleteRef = useRef<HTMLButtonElement>(null);
 
   const label = [experience.jobTitle, experience.employer]
     .filter(Boolean)
@@ -47,18 +58,18 @@ export function ExperienceGroup({
     setError(false);
   };
 
-  const saveEdit = () => {
-    if (!editingFact) return;
+  const saveEdit = (): boolean => {
+    if (!editingFact) return true;
     const value = draft.trim();
     if (!value) {
       setError(true);
-      return;
+      return false;
     }
     if (editingFact === "startDate" || editingFact === "endDate") {
       const result = validateDateAnswer(editingFact, value, experience, language);
       if (!result.ok) {
         setError(true);
-        return;
+        return false;
       }
       onUpdateFact(experience.id, editingFact, result.normalized);
     } else {
@@ -66,7 +77,17 @@ export function ExperienceGroup({
     }
     setEditingFact(null);
     setError(false);
+    return true;
   };
+
+  useImperativeHandle(ref, () => ({
+    isDirty: () =>
+      editingFact !== null &&
+      draft.trim() !== (experience[editingFact] ?? "").trim(),
+    save: saveEdit,
+    discard: () => setEditingFact(null),
+    focusField: () => fieldRef.current?.focus(),
+  }));
 
   return (
     <article className="rounded-xl border bg-background p-4 md:p-5">
@@ -78,6 +99,7 @@ export function ExperienceGroup({
           <h3 className="truncate text-[15px] font-semibold">{label}</h3>
         </div>
         <button
+          ref={deleteRef}
           type="button"
           onClick={() => setConfirmingDelete(true)}
           className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-destructive"
@@ -104,6 +126,7 @@ export function ExperienceGroup({
                   <div className="mt-1.5">
                     {key === "responsibilities" ? (
                       <textarea
+                        ref={fieldRef}
                         value={draft}
                         onChange={(event) => setDraft(event.target.value)}
                         rows={3}
@@ -112,6 +135,7 @@ export function ExperienceGroup({
                       />
                     ) : (
                       <input
+                        ref={fieldRef}
                         value={draft}
                         onChange={(event) => setDraft(event.target.value)}
                         autoFocus
@@ -188,10 +212,18 @@ export function ExperienceGroup({
         <ConfirmDeleteDialog
           title={t("profile.deleteTitle")}
           body={t("profile.deleteBody", { label })}
-          onCancel={() => setConfirmingDelete(false)}
-          onConfirm={() => onDelete(experience.id)}
+          onCancel={() => {
+            setConfirmingDelete(false);
+            deleteRef.current?.focus();
+          }}
+          onConfirm={() => {
+            // Closed at once: if the server refuses, the job is still here.
+            setConfirmingDelete(false);
+            deleteRef.current?.focus();
+            onDelete(experience.id);
+          }}
         />
       )}
     </article>
   );
-}
+});

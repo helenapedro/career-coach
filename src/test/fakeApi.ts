@@ -79,7 +79,7 @@ export function installFakeApi() {
   const expired = new Set<string>();
   /** Queued outcomes for interview turns; empty means success. */
   const turnOutcomes: ("agentDown" | "lostResponse")[] = [];
-  const state = { importInProgress: false };
+  const state = { importInProgress: false, refuseExperienceWrites: false };
   let tokenCount = 0;
 
   const issueToken = (email: string) =>
@@ -171,6 +171,24 @@ export function installFakeApi() {
       user.items = user.items.filter((i) => i.originProposalId !== origin);
       return json(204, undefined);
     }
+    if (path.startsWith("/career-profile/experiences/")) {
+      if (state.refuseExperienceWrites) return failure(500, "INTERNAL_ERROR");
+      const origin = String(path.split("/").pop());
+      if (method === "DELETE") {
+        user.items = user.items.filter((i) => i.originProposalId !== origin);
+        return json(204, undefined);
+      }
+      for (const [key, value] of Object.entries(
+        body.facts as Record<string, string>,
+      )) {
+        const saved = user.items.find(
+          (i) => i.originProposalId === origin && i.fieldKey === key,
+        );
+        if (saved) saved.factValue = value;
+        else user.items.push(item("WORK_EXPERIENCE", key, value, origin));
+      }
+      return json(200, {});
+    }
     if (route === "POST /career-profile/import/text" && state.importInProgress)
       return failure(409, "TEXT_IMPORT_IN_PROGRESS");
     if (path.startsWith("/career-profile/resume"))
@@ -188,6 +206,15 @@ export function installFakeApi() {
     turnOutcomes,
     state,
     password: PASSWORD,
+    /** Adds a confirmed job to an account, after its other items. */
+    addJob: (name: string, title: string, employer: string) => {
+      const user = accounts.find((a) => a.email === `${name}@example.com`)!;
+      const origin = `${name}-${title}`;
+      user.items.push(
+        item("WORK_EXPERIENCE", "employer", employer, origin),
+        item("WORK_EXPERIENCE", "job_title", title, origin),
+      );
+    },
     turns: () => calls.filter((call) => call.path.endsWith("/messages")),
     /** Makes the server refuse the token the app holds right now. */
     expireCurrentToken: () => {
