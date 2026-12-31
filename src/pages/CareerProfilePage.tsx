@@ -7,7 +7,7 @@ import { FactsCard } from "../components/FactPanel";
 import { IdentityPanel } from "../components/IdentityPanel";
 import { PillGroup } from "../components/PillGroup";
 import { ProfileSection } from "../components/ProfileSection";
-import { ExperienceGroup } from "../components/ExperienceGroup";
+import { WorkExperience } from "../components/WorkExperience";
 import { ActivityCard, GuidanceCard } from "../components/ProfileCards";
 import { ExtraSectionsPanel } from "../components/ExtraSections";
 
@@ -107,19 +107,11 @@ export function CareerProfilePage({
             count={experiences.length}
             hidden={filter !== "all" && filter !== "work"}
           >
-            {experiences.map((experience) => (
-              <ExperienceGroup
-                key={experience.id}
-                experience={experience}
-                onUpdateFact={interview.updateConfirmedFact}
-                onDelete={interview.deleteExperience}
-              />
-            ))}
-            {experiences.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                {t("evidence.empty")}
-              </p>
-            )}
+            <WorkExperience
+              experiences={experiences}
+              onUpdateFact={interview.updateConfirmedFact}
+              onDelete={interview.deleteExperience}
+            />
           </ProfileSection>
           <ExtraSectionsPanel
             entries={interview.sectionEntries}
