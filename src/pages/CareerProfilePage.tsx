@@ -1,8 +1,11 @@
-import type { Mode, View } from "../types";
+import { useState } from "react";
+import type { Mode, ProfileFilter, View } from "../types";
 import type { InterviewState } from "../hooks/useInterview";
 import { useLanguage } from "../i18n/LanguageContext";
 import { PageHeader } from "../components/PageHeader";
 import { FactsCard } from "../components/FactPanel";
+import { IdentityPanel } from "../components/IdentityPanel";
+import { PillGroup } from "../components/PillGroup";
 import { ProfileSection } from "../components/ProfileSection";
 import { ExperienceGroup } from "../components/ExperienceGroup";
 import { ActivityCard, GuidanceCard } from "../components/ProfileCards";
@@ -27,6 +30,28 @@ export function CareerProfilePage({
 }: CareerProfilePageProps) {
   const { t } = useLanguage();
   const experiences = interview.confirmedExperiences;
+  const [chosenFilter, setFilter] = useState<ProfileFilter>("all");
+  const total = experiences.length + interview.sectionEntries.length;
+  // With nothing confirmed the filter is gone, so nothing may be hidden.
+  const filter = total > 0 ? chosenFilter : "all";
+  const filters = (
+    ["all", "work", "education", "training", "languages", "skills"] as const
+  ).map((value) => ({
+    value,
+    label: `${
+      value === "all"
+        ? t("profile.filterAll")
+        : value === "work"
+          ? t("profile.sectionWork")
+          : t(`section.${value}`)
+    } (${
+      value === "all"
+        ? total
+        : value === "work"
+          ? experiences.length
+          : interview.extraSections[value].length
+    })`,
+  }));
   const collecting =
     interview.phase !== "confirmed" && interview.collectedCount > 0;
   // The current-experience card only appears while collecting; the
@@ -66,20 +91,21 @@ export function CareerProfilePage({
               </button>
             </div>
           )}
-          <ExtraSectionsPanel
-            localOnly={mode === "real"}
-            candidateName={interview.candidateName}
-            onCandidateName={interview.setCandidateName}
-            sections={interview.extraSections}
-            onUpdateSection={interview.updateExtraSection}
-            entries={interview.sectionEntries}
-            onAddEntry={interview.addSectionEntry}
-            onUpdateEntry={interview.updateSectionEntry}
-            onDeleteEntry={interview.deleteSectionEntry}
-          />
+          <IdentityPanel interview={interview} localOnly={mode === "real"} />
+          {total > 0 && (
+            <PillGroup
+              label={t("profile.filterLabel")}
+              testId="filter"
+              options={filters}
+              value={filter}
+              onChange={setFilter}
+            />
+          )}
           <ProfileSection
             title={t("profile.sectionWork")}
             body={t("profile.sectionWorkBody")}
+            count={experiences.length}
+            hidden={filter !== "all" && filter !== "work"}
           >
             {experiences.map((experience) => (
               <ExperienceGroup
@@ -95,6 +121,13 @@ export function CareerProfilePage({
               </p>
             )}
           </ProfileSection>
+          <ExtraSectionsPanel
+            entries={interview.sectionEntries}
+            filter={filter}
+            onAddEntry={interview.addSectionEntry}
+            onUpdateEntry={interview.updateSectionEntry}
+            onDeleteEntry={interview.deleteSectionEntry}
+          />
           {showCurrent && (
             <FactsCard
               facts={interview.facts}

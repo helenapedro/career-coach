@@ -7,11 +7,12 @@ import {
 import type { View } from "../types";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { TranslationKey } from "../i18n/en";
+import { CountBadge } from "./CountBadge";
 
 const NAV_ITEMS: { view: View; icon: LucideIcon; labelKey: TranslationKey }[] =
   [
-    { view: "profile", icon: UserRound, labelKey: "nav.profile" },
     { view: "interviews", icon: MessagesSquare, labelKey: "nav.interviews" },
+    { view: "profile", icon: UserRound, labelKey: "nav.profile" },
     { view: "resumes", icon: FileText, labelKey: "nav.resumes" },
   ];
 
@@ -22,9 +23,11 @@ const NAV_ITEMS: { view: View; icon: LucideIcon; labelKey: TranslationKey }[] =
  */
 export function BottomNav({
   view,
+  confirmedTotal,
   onNavigate,
 }: {
   view: View;
+  confirmedTotal: number;
   onNavigate: (view: View) => void;
 }) {
   const { t } = useLanguage();
@@ -52,11 +55,16 @@ export function BottomNav({
               }`}
             >
               <span
-                className={`flex h-7 w-12 items-center justify-center rounded-full ${
+                className={`relative flex h-7 w-12 items-center justify-center rounded-full ${
                   active ? "bg-accent" : ""
                 }`}
               >
                 <Icon className="h-5 w-5" aria-hidden />
+                {itemView === "profile" && confirmedTotal > 0 && (
+                  <span className="absolute -right-1 -top-1.5">
+                    <CountBadge count={confirmedTotal} />
+                  </span>
+                )}
               </span>
               <span className="max-w-full truncate">{t(labelKey)}</span>
             </button>

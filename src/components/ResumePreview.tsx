@@ -1,11 +1,11 @@
 import {
   emptyExtraSections,
-  hasSectionEntries,
   responsibilityBullets,
   type ConfirmedExperience,
   type ExtraSectionKind,
   type ExtraSections,
   type Facts,
+  type PendingImport,
   type Language,
 } from "../types";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -36,6 +36,12 @@ export interface ResumePreviewProps {
    * show progress through results, not through a checklist.
    */
   pending?: Facts | null;
+  /** Quick Build findings under review: dashed until confirmed. */
+  pendingImport?: PendingImport | null;
+  /** Demo only: contact line under the header. */
+  contact?: string;
+  /** Demo only: serif document font. */
+  serif?: boolean;
   /** Base font size in px; the sheet scales from it in em units. */
   baseSize?: number;
   /** Sheet max width in px; the expanded view zooms past 760. */
@@ -74,6 +80,9 @@ export function ResumePreview({
   summary,
   gaps = [],
   pending = null,
+  pendingImport = null,
+  contact = "",
+  serif = false,
   baseSize = 14,
   maxWidth = 760,
 }: ResumePreviewProps) {
@@ -82,9 +91,24 @@ export function ResumePreview({
   const docT = (key: TranslationKey) => (doc ? doc[key] : t(key));
   const tagline =
     taglineProp ?? experiences[0]?.jobTitle ?? pending?.jobTitle;
-  const hasContent =
-    experiences.length > 0 || pending !== null || hasSectionEntries(sections);
-  const hasExperience = experiences.length > 0 || pending !== null;
+  const pendingJobs = [
+    ...(pending ? [pending] : []),
+    ...(pendingImport?.experiences ?? []),
+  ];
+  // Entries already on the profile are shown once, as confirmed.
+  const pendingEntries = (kind: ExtraSectionKind) =>
+    (pendingImport?.sections[kind] ?? []).filter(
+      (entry) =>
+        entry.trim() &&
+        !sections[kind].some(
+          (known) => known.toLowerCase() === entry.trim().toLowerCase(),
+        ),
+    );
+  const kinds = (Object.keys(SECTION_HEADING_KEYS) as ExtraSectionKind[]).filter(
+    (kind) => sections[kind].length > 0 || pendingEntries(kind).length > 0,
+  );
+  const hasExperience = experiences.length > 0 || pendingJobs.length > 0;
+  const hasContent = hasExperience || kinds.length > 0;
 
   const gapMarker = (kind: GapKind) => (
     <p
@@ -142,7 +166,7 @@ export function ResumePreview({
       // so the base font shrinks with the container on small screens
       // instead of clipping content out of the A4 ratio.
       style={{ fontSize: `min(${baseSize}px, ${(baseSize / 7.6).toFixed(3)}cqw)` }}
-      className="aspect-[210/297] w-full overflow-hidden bg-white px-[3.4em] py-[3.4em] text-slate-800 shadow-[0_10px_40px_rgba(30,58,95,0.18)] ring-1 ring-border"
+      className={`aspect-[210/297] w-full break-words bg-white px-[3.4em] py-[3.4em] text-slate-800 shadow-[0_10px_40px_rgba(30,58,95,0.18)] ring-1 ring-border ${serif ? "font-serif" : ""}`}
     >
       <h2
         data-testid="resume-name"
@@ -152,6 +176,9 @@ export function ResumePreview({
       </h2>
       {tagline && (
         <p className="mt-[0.3em] text-[1.07em] text-slate-500">{tagline}</p>
+      )}
+      {contact && (
+        <p className="mt-[0.3em] text-[0.93em] text-slate-500">{contact}</p>
       )}
       <div className="mt-[1em] border-b-2 border-primary" />
 
@@ -204,22 +231,21 @@ export function ResumePreview({
         );
       })}
 
-      {pending && (
+      {pendingJobs.map((job, index) => (
         <article
+          key={`pending-${index}`}
           data-testid="preview-pending"
           className="mt-[1.4em] rounded-[0.6em] border-2 border-dashed border-amber-400/80 bg-amber-50/70 p-[0.9em]"
         >
           <p className="mb-[0.5em] inline-block rounded-full bg-warning/20 px-[0.7em] py-[0.15em] text-[0.78em] font-semibold text-amber-800">
             {t("preview.pending")}
           </p>
-          {heading(pending, [])}
-          {bullets(pending.responsibilities)}
+          {heading(job, [])}
+          {bullets(job.responsibilities)}
         </article>
-      )}
+      ))}
 
-      {(Object.keys(SECTION_HEADING_KEYS) as ExtraSectionKind[])
-        .filter((kind) => sections[kind].length > 0)
-        .map((kind) => (
+      {kinds.map((kind) => (
           <div key={kind} data-testid={`resume-section-${kind}`}>
             <h3 className="mt-[2em] text-[1.07em] font-bold uppercase tracking-[0.08em] text-primary">
               {docT(SECTION_HEADING_KEYS[kind])}
@@ -228,6 +254,15 @@ export function ResumePreview({
             <ul className="mt-[0.85em] list-disc space-y-[0.25em] pl-[1.4em] text-[1em] leading-relaxed">
               {sections[kind].map((entry) => (
                 <li key={entry}>{entry}</li>
+              ))}
+              {pendingEntries(kind).map((entry, index) => (
+                <li
+                  key={`pending-${index}`}
+                  data-testid="preview-pending-entry"
+                  className="rounded-[0.3em] border border-dashed border-amber-400 bg-amber-50/70 px-[0.4em]"
+                >
+                  {entry} <em className="text-amber-800">({t("preview.pending")})</em>
+                </li>
               ))}
             </ul>
           </div>

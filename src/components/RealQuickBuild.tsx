@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Globe, Sparkles } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
 import {
@@ -6,13 +6,17 @@ import {
   useRealQuickBuild,
   type RealQuickBuildActions,
 } from "../hooks/useRealQuickBuild";
-import { hasImportContent } from "../types";
+import { hasImportContent, type ImportPayload } from "../types";
+import { ClearTextButton } from "./ClearTextButton";
 import { ImportReview } from "./ImportReview";
+import { ReviewCount } from "./ReviewCount";
 
 interface RealQuickBuildProps extends RealQuickBuildActions {
   hasDraft: boolean;
   onGoGuided: () => void;
   onSeeDraft: () => void;
+  /** Findings under review, for the live preview. */
+  onPending: (payload: ImportPayload | null) => void;
 }
 
 const primaryClass =
@@ -31,6 +35,11 @@ export function RealQuickBuild(props: RealQuickBuildProps) {
   const quick = useRealQuickBuild(props);
   const [langDismissed, setLangDismissed] = useState(false);
   const { stage, payload, done } = quick;
+  const { onPending } = props;
+  useEffect(() => {
+    onPending(stage === "review" ? payload : null);
+    return () => onPending(null);
+  }, [onPending, payload, stage]);
   const showLangBanner =
     quick.contentLanguage !== null &&
     quick.contentLanguage !== language &&
@@ -134,6 +143,11 @@ export function RealQuickBuild(props: RealQuickBuildProps) {
                 ? t("quick.importing")
                 : t("quick.build")}
             </button>
+            <ClearTextButton
+              text={quick.text}
+              onChange={quick.setText}
+              disabled={quick.busy !== null}
+            />
             {quick.waiting && (
               <span role="status" className="text-sm text-muted-foreground">
                 {t("quick.waitingImport")}
@@ -145,7 +159,8 @@ export function RealQuickBuild(props: RealQuickBuildProps) {
 
       {stage === "review" && payload && (
         <>
-          <p className="mt-4 text-sm font-medium" role="status">
+          <ReviewCount payload={payload} />
+          <p className="mt-2 text-sm font-medium" role="status">
             {payload.experiences.length > 0
               ? t("quick.found", { count: payload.experiences.length })
               : t("quick.foundSectionsOnly")}

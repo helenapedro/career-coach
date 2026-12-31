@@ -3,13 +3,13 @@
 Career Coach is a front-end client for building a career profile by
 conversation and turning it into a resume. It has three workspaces:
 
-- **Interviews**: build your profile with Quick Build (paste what you
+- **Build profile**: build your profile with Quick Build (paste what you
   already have and review a draft) or Guided Build (answer the coach
   one question at a time, by text or voice). A live resume draft sits
   beside the chat and fills in as you confirm facts. Nothing is added
   to your profile until you review and confirm it.
 - **Career Profile**: your confirmed evidence, organized by section,
-  with inline edit and delete.
+  with a section filter and inline add, edit, and delete.
 - **Resumes**: the resume document generated from your profile, with
   a live preview and PDF download. Work experience is not required:
   a profile with only education, training, languages, or skills
@@ -29,6 +29,12 @@ never confused with real data:
 
 - **Demo** (default): everything runs locally with mock data. No
   login, no backend calls, and confirmed facts stay in the session.
+  Demo is also where flows are tried before the API supports them.
+  Those carry a "Demo only" label and never appear in Real mode:
+  interview topics beyond work experience, confirming Quick Build
+  findings one at a time, target role, contact email and location,
+  resume font and summary options, and the text download. They show
+  the flow, not how well the real agent reads an answer.
 - **Real API**: email sign-in against the Resume Feedback Platform
   API. Quick Build paste import, the guided interview, profile,
   voice transcription and synthesis, and resume generation run
@@ -101,7 +107,7 @@ src/
   components/        UI components (chat, composer, preview, cards)
   hooks/             Interview state (Demo and Real), auth, speech
   i18n/              English and Portuguese copy
-  pages/             Interviews, Career Profile, Resumes
+  pages/             Build profile, Career Profile, Resumes
   services/          API client and DTOs, parsing, gaps, summary, PDF
   test/              App tests and the in-memory API
   types.ts           Shared types

@@ -5,6 +5,7 @@ import type { InterviewState } from "../hooks/useInterview";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { TranslationKey } from "../i18n/en";
 import { speak } from "../hooks/useSpeech";
+import { factSample } from "../services/topicInterview";
 import { Composer } from "./Composer";
 import { ProposalCard } from "./ProposalCard";
 import { ConfirmedActions, DateChoiceActions } from "./ConfirmedActions";
@@ -12,9 +13,15 @@ import { ConfirmedActions, DateChoiceActions } from "./ConfirmedActions";
 interface ChatPanelProps {
   interview: InterviewState;
   onNavigate: (view: View) => void;
+  /** Demo only: offers an example answer for the current question. */
+  offerSamples?: boolean;
 }
 
-export function ChatPanel({ interview, onNavigate }: ChatPanelProps) {
+export function ChatPanel({
+  interview,
+  onNavigate,
+  offerSamples = false,
+}: ChatPanelProps) {
   const { language, t } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { messages, phase, typing, collectedCount } = interview;
@@ -223,6 +230,11 @@ export function ChatPanel({ interview, onNavigate }: ChatPanelProps) {
         onTranscribeRecording={interview.transcribeRecording}
         restoredDraft={interview.unsentAnswer}
         onDraftEdited={interview.discardUnsentAnswer}
+        sampleAnswer={
+          offerSamples && !interview.coachingStep
+            ? factSample(interview.currentFact, language)
+            : undefined
+        }
       />
     </section>
   );

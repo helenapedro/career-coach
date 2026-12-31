@@ -2,11 +2,11 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import {
   FACT_ORDER,
   cleanSections,
-  emptyExtraSections,
   emptyFacts,
   hasSectionEntries,
   type ActivityEntry,
   type ConfirmedExperience,
+  type ContactDetails,
   type ExtraSectionKind,
   type ExtraSections,
   type FactKey,
@@ -22,6 +22,7 @@ import {
   mockInterviewService,
   type InterviewService,
 } from "../services/interviewService";
+import { sectionsFromEntries } from "../services/realMapping";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useProfileActivity } from "./useProfileActivity";
 import {
@@ -36,22 +37,26 @@ export interface InterviewState {
   setCandidateName: (name: string | null) => void;
   /** Role or focus line for the resume header, when imported. */
   tagline: string | null;
+  /**
+   * Demo only: header details the API has no place for. Absent in
+   * Real mode, so nothing there can look saved.
+   */
+  contact?: ContactDetails;
+  updateHeader?: (header: ContactDetails & { tagline: string }) => void;
   /** Education, training, languages, and skills evidence sections. */
   extraSections: ExtraSections;
-  updateExtraSection: (kind: ExtraSectionKind, entries: string[]) => void;
   /**
-   * Real mode only: confirmed section entries with their backend
-   * identifiers, and the per-entry actions behind them. Absent in
-   * Demo, where sections are local lines edited as a block.
+   * Confirmed section entries with their identifiers (from the
+   * backend in Real mode), and the per-entry actions behind them.
    */
-  sectionEntries?: SectionEntry[];
+  sectionEntries: SectionEntry[];
   /** Resolves to false when the entry could not be saved. */
-  addSectionEntry?: (
+  addSectionEntry: (
     kind: ExtraSectionKind,
     entry: string,
   ) => Promise<boolean>;
-  updateSectionEntry?: (originProposalId: string, entry: string) => void;
-  deleteSectionEntry?: (originProposalId: string) => void;
+  updateSectionEntry: (originProposalId: string, entry: string) => void;
+  deleteSectionEntry: (originProposalId: string) => void;
   /** Detected language of imported content; summary follows it. */
   contentLanguage: Language | null;
   facts: Facts;
@@ -148,6 +153,11 @@ const firstMessage = (service: InterviewService, id: number): Message => ({
   textKey: service.questionKey(FACT_ORDER[0]),
 });
 
+const emptyContact: ContactDetails = { email: "", location: "" };
+
+const entryKey = (item: { kind: ExtraSectionKind; entry: string }) =>
+  `${item.kind}:${item.entry.toLowerCase()}`;
+
 const labelOf = (facts: Facts): string =>
   [facts.jobTitle, facts.employer].filter(Boolean).join(", ");
 
@@ -200,8 +210,12 @@ export function useInterview(
     null,
   );
   const [tagline, setTagline] = useState<string | null>(null);
-  const [extraSections, setExtraSections] =
-    useState<ExtraSections>(emptyExtraSections);
+  const [contact, setContact] = useState<ContactDetails>(emptyContact);
+  const [sectionEntries, setSectionEntries] = useState<SectionEntry[]>([]);
+  const extraSections = useMemo(
+    () => sectionsFromEntries(sectionEntries),
+    [sectionEntries],
+  );
   const [contentLanguage, setContentLanguage] = useState<Language | null>(
     null,
   );
@@ -210,12 +224,73 @@ export function useInterview(
     setCandidateNameState(name?.trim() ? name.trim() : null);
   }, []);
 
-  const updateExtraSection = useCallback(
-    (kind: ExtraSectionKind, entries: string[]) => {
-      setExtraSections((prev) => ({ ...prev, [kind]: entries }));
+  const updateHeader = useCallback(
+    (header: ContactDetails & { tagline: string }) => {
+      setTagline(header.tagline.trim() || null);
+      setContact({
+        email: header.email.trim(),
+        location: header.location.trim(),
+      });
       touchProfile();
     },
     [touchProfile],
+  );
+
+  /** Adds entries that are not on the profile yet; returns those added. */
+  const appendEntries = useCallback(
+    (candidates: { kind: ExtraSectionKind; entry: string }[]) => {
+      const seen = new Set(sectionEntries.map(entryKey));
+      const added: SectionEntry[] = [];
+      for (const candidate of candidates) {
+        if (seen.has(entryKey(candidate))) continue;
+        seen.add(entryKey(candidate));
+        added.push({
+          ...candidate,
+          originProposalId: `demo-${nextId.current++}`,
+        });
+      }
+      setSectionEntries((prev) => [...prev, ...added]);
+      return added;
+    },
+    [sectionEntries],
+  );
+
+  const addSectionEntry = useCallback(
+    async (kind: ExtraSectionKind, entry: string) => {
+      for (const item of appendEntries([{ kind, entry: entry.trim() }]))
+        logActivity("entryAdded", item.entry);
+      touchProfile();
+      return true;
+    },
+    [appendEntries, logActivity, touchProfile],
+  );
+
+  const updateSectionEntry = useCallback(
+    (originProposalId: string, entry: string) => {
+      setSectionEntries((prev) =>
+        prev.map((item) =>
+          item.originProposalId === originProposalId
+            ? { ...item, entry }
+            : item,
+        ),
+      );
+      logActivity("entryEdited", entry);
+      touchProfile();
+    },
+    [logActivity, touchProfile],
+  );
+
+  const deleteSectionEntry = useCallback(
+    (originProposalId: string) => {
+      const target = sectionEntries.find(
+        (item) => item.originProposalId === originProposalId,
+      );
+      if (!target) return;
+      setSectionEntries((prev) => prev.filter((item) => item !== target));
+      logActivity("entryDeleted", target.entry);
+      touchProfile();
+    },
+    [logActivity, sectionEntries, touchProfile],
   );
 
   const push = useCallback((message: NewMessage) => {
@@ -477,7 +552,8 @@ export function useInterview(
     setSummaryOverride(null);
     setCandidateNameState(null);
     setTagline(null);
-    setExtraSections(emptyExtraSections());
+    setContact(emptyContact);
+    setSectionEntries([]);
     setContentLanguage(null);
     setTyping(false);
     setInvalidDateAttempts(0);
@@ -537,23 +613,20 @@ export function useInterview(
       if (payload.contentLanguage) {
         setContentLanguage(payload.contentLanguage);
       }
-      setExtraSections((prev) => ({
-        education: [...prev.education, ...sections.education],
-        training: [...prev.training, ...sections.training],
-        languages: [...prev.languages, ...sections.languages],
-        skills: [...prev.skills, ...sections.skills],
-      }));
+      const added = appendEntries(
+        (Object.keys(sections) as ExtraSectionKind[]).flatMap((kind) =>
+          sections[kind].map((entry) => ({ kind, entry })),
+        ),
+      );
       for (const experience of imported) {
         logActivity("imported", labelOf(experience));
       }
       if (imported.length === 0) {
-        for (const entries of Object.values(sections)) {
-          for (const entry of entries) logActivity("entryAdded", entry);
-        }
+        for (const item of added) logActivity("entryAdded", item.entry);
       }
       touchProfile();
     },
-    [logActivity, touchProfile],
+    [appendEntries, logActivity, touchProfile],
   );
 
   const markResumeGenerated = useCallback(() => {
@@ -575,8 +648,13 @@ export function useInterview(
     candidateName,
     setCandidateName,
     tagline,
+    contact,
+    updateHeader,
     extraSections,
-    updateExtraSection,
+    sectionEntries,
+    addSectionEntry,
+    updateSectionEntry,
+    deleteSectionEntry,
     contentLanguage,
     facts,
     confirmedExperiences,

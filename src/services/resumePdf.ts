@@ -18,6 +18,10 @@ export interface ResumePdfLabels {
   name: string;
   /** Role or focus line under the name, when imported. */
   tagline?: string | null;
+  /** Demo only: contact line under the header. */
+  contact?: string;
+  /** Demo only: serif document font. */
+  serif?: boolean;
   /** Extra sections in document order, already labeled. */
   sections?: { heading: string; entries: string[] }[];
   summaryHeading: string;
@@ -51,19 +55,28 @@ export async function generateResumePdf(
     }
   };
 
+  const font = labels.serif ? "times" : "helvetica";
+
   // Header: name in bold capitals, tagline from the most recent role.
   doc.setTextColor(...NAVY);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(font, "bold");
   doc.setFontSize(22);
   doc.text(labels.name.toUpperCase(), MARGIN, y);
   y += 20;
 
   const tagline = labels.tagline ?? experiences[0]?.jobTitle;
   if (tagline) {
-    doc.setFont("helvetica", "normal");
+    doc.setFont(font, "normal");
     doc.setFontSize(11.5);
     doc.setTextColor(...GRAY);
     doc.text(tagline, MARGIN, y);
+    y += 14;
+  }
+  if (labels.contact) {
+    doc.setFont(font, "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(...GRAY);
+    doc.text(labels.contact, MARGIN, y);
     y += 14;
   }
 
@@ -75,7 +88,7 @@ export async function generateResumePdf(
   const sectionHeading = (text: string) => {
     ensureSpace(40);
     doc.setTextColor(...NAVY);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(font, "bold");
     doc.setFontSize(13);
     doc.text(text.toUpperCase(), MARGIN, y);
     y += 10;
@@ -89,7 +102,7 @@ export async function generateResumePdf(
   if (labels.summary) {
     sectionHeading(labels.summaryHeading);
     doc.setTextColor(...DARK);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(font, "normal");
     doc.setFontSize(10.5);
     const lines = doc.splitTextToSize(labels.summary, contentWidth) as string[];
     ensureSpace(lines.length * 14 + 10);
@@ -111,7 +124,7 @@ export async function generateResumePdf(
       : "";
 
     doc.setTextColor(...DARK);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(font, "bold");
     doc.setFontSize(11.5);
     const headingLines = doc.splitTextToSize(
       heading,
@@ -119,7 +132,7 @@ export async function generateResumePdf(
     ) as string[];
     doc.text(headingLines, MARGIN, y);
     if (dates) {
-      doc.setFont("helvetica", "normal");
+      doc.setFont(font, "normal");
       doc.setFontSize(10.5);
       doc.setTextColor(...GRAY);
       doc.text(dates, pageWidth - MARGIN, y, { align: "right" });
@@ -127,7 +140,7 @@ export async function generateResumePdf(
     y += 17 + (headingLines.length - 1) * 14;
 
     doc.setTextColor(...DARK);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(font, "normal");
     doc.setFontSize(10.5);
     const bullets = experience.responsibilities
       ? responsibilityBullets(experience.responsibilities)
@@ -148,7 +161,7 @@ export async function generateResumePdf(
     if (section.entries.length === 0) continue;
     sectionHeading(section.heading);
     doc.setTextColor(...DARK);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(font, "normal");
     doc.setFontSize(10.5);
     for (const entry of section.entries) {
       const lines = doc.splitTextToSize(entry, contentWidth - 16) as string[];

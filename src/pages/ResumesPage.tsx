@@ -8,12 +8,13 @@ import {
   type Mode,
   type View,
 } from "../types";
-import { en, type TranslationKey } from "../i18n/en";
+import { en } from "../i18n/en";
 import { pt } from "../i18n/pt";
 import type { InterviewState } from "../hooks/useInterview";
 import type { PrototypeMetrics } from "../hooks/usePrototypeMetrics";
 import { useLanguage } from "../i18n/LanguageContext";
-import { generateResumePdf } from "../services/resumePdf";
+import { generateResumePdf, type ResumePdfLabels } from "../services/resumePdf";
+import { resumeAsText } from "../services/resumeText";
 import { composeSummary } from "../services/summary";
 import { detectGaps, type Gap } from "../services/gaps";
 import { PageHeader } from "../components/PageHeader";
@@ -25,7 +26,15 @@ import { MetricsPanel } from "../components/MetricsPanel";
 import { SummaryEditor } from "../components/SummaryEditor";
 import { ResumeToolbar } from "../components/ResumeToolbar";
 import { ResumesEmptyState } from "../components/ResumesEmptyState";
+import { ResumeOptions, type ResumeStyle } from "../components/ResumeOptions";
 import { GenerationPanel } from "../components/GenerationPanel";
+
+const SECTION_KINDS: ExtraSectionKind[] = [
+  "education",
+  "training",
+  "languages",
+  "skills",
+];
 
 interface ResumesPageProps {
   interview: InterviewState;
@@ -36,6 +45,9 @@ interface ResumesPageProps {
   dismissedGapIds: Set<string>;
   onDismissGap: (gapId: string) => void;
   onNavigate: (view: View) => void;
+  /** Demo only: how the demo resume looks. */
+  resumeStyle: ResumeStyle;
+  onResumeStyle: (style: ResumeStyle) => void;
 }
 
 /**
@@ -55,6 +67,8 @@ export function ResumesPage({
   dismissedGapIds,
   onDismissGap,
   onNavigate,
+  resumeStyle,
+  onResumeStyle,
 }: ResumesPageProps) {
   const { language, t } = useLanguage();
   const experiences = interview.confirmedExperiences;
@@ -93,49 +107,72 @@ export function ResumesPage({
     interview.lastProfileChangeAt !== null &&
     interview.lastProfileChangeAt > interview.lastGeneratedAt;
 
+  // Only Demo offers these choices; Real mode keeps the plain sheet.
+  const serif = mode === "demo" && resumeStyle.serif;
+  const shownSummary =
+    mode === "demo" && !resumeStyle.includeSummary ? "" : summary;
+  const contact = interview.contact
+    ? [interview.contact.location, interview.contact.email]
+        .filter(Boolean)
+        .join(" | ")
+    : "";
+  const emptySections = [
+    ...(experiences.length === 0 ? [t("profile.sectionWork")] : []),
+    ...SECTION_KINDS.filter(
+      (kind) => interview.extraSections[kind].length === 0,
+    ).map((kind) => t(`section.${kind}`)),
+  ];
+
+  const labels: ResumePdfLabels = {
+    name: interview.candidateName ?? t("preview.yourName"),
+    tagline: interview.tagline,
+    contact,
+    serif,
+    summaryHeading: doc["resumes.summaryHeading"],
+    summary: shownSummary,
+    experienceHeading: doc["resumes.pdfExperience"],
+    sections: SECTION_KINDS.map((kind) => ({
+      heading: doc[`section.${kind}`],
+      entries: interview.extraSections[kind],
+    })),
+    footer: doc["resumes.pdfFooter"],
+  };
+
+  const saveFile = (blob: Blob, extension: string) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    const slug = (interview.candidateName ?? "Resume")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^A-Za-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const suffix = docLanguage === "pt" ? "Curriculo" : "Resume";
+    link.download = `${slug}-${suffix}.${extension}`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
   const download = async () => {
     if (downloading) return;
     setDownloading(true);
     try {
-      const sectionKeys: Record<ExtraSectionKind, TranslationKey> = {
-        education: "section.education",
-        training: "section.training",
-        languages: "section.languages",
-        skills: "section.skills",
-      };
-      const blob = await generateResumePdf(experiences, {
-        name: interview.candidateName ?? t("preview.yourName"),
-        tagline: interview.tagline,
-        summaryHeading: doc["resumes.summaryHeading"],
-        summary,
-        experienceHeading: doc["resumes.pdfExperience"],
-        sections: (
-          Object.keys(sectionKeys) as ExtraSectionKind[]
-        ).map((kind) => ({
-          heading: doc[sectionKeys[kind]],
-          entries: interview.extraSections[kind],
-        })),
-        footer: doc["resumes.pdfFooter"],
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      const slug = (interview.candidateName ?? "Resume")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^A-Za-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "");
-      link.download =
-        docLanguage === "pt" ? `${slug}-Curriculo.pdf` : `${slug}-Resume.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      saveFile(await generateResumePdf(experiences, labels), "pdf");
       interview.markResumeGenerated();
     } finally {
       setDownloading(false);
     }
   };
+
+  const downloadText = () =>
+    saveFile(
+      new Blob([resumeAsText(experiences, labels)], {
+        type: "text/plain;charset=utf-8",
+      }),
+      "txt",
+    );
 
   const acceptOffer = (gap: Gap) => {
     metrics.recordOfferAccepted();
@@ -219,10 +256,21 @@ export function ResumesPage({
               tagline={interview.tagline}
               sections={interview.extraSections}
               docLanguage={interview.contentLanguage}
-              summary={summary}
+              summary={shownSummary}
+              contact={contact}
+              serif={serif}
               gaps={gaps}
             />
 
+            {emptySections.length > 0 && (
+              <p
+                data-testid="resume-left-out"
+                className="mt-4 text-sm leading-relaxed text-muted-foreground"
+              >
+                {t("resumes.leftOut", { sections: emptySections.join(", ") })}{" "}
+                {experiences.length === 0 && t("resumes.workOptional")}
+              </p>
+            )}
             <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
               {t("resumes.previewNote")}{" "}
               {mode === "demo" && t("resumes.prototypeNote")}
@@ -238,6 +286,13 @@ export function ResumesPage({
           </div>
 
           <div className="flex flex-col gap-4">
+            {mode === "demo" && (
+              <ResumeOptions
+                style={resumeStyle}
+                onChange={onResumeStyle}
+                onDownloadText={downloadText}
+              />
+            )}
             {activeGap && activeExperience && (
               <GuidedSession
                 key={activeGap.id}

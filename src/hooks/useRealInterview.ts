@@ -660,9 +660,6 @@ export function useRealInterview(
       setEditedName(name?.trim() ? name.trim() : null),
     tagline: null,
     extraSections,
-    // Real sections edit per entry through the actions below; the
-    // block editor is Demo-only, so this stays a no-op here.
-    updateExtraSection: () => undefined,
     sectionEntries,
     addSectionEntry,
     updateSectionEntry,

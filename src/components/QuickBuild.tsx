@@ -1,19 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FileText, Globe, Sparkles } from "lucide-react";
 import {
+  cleanSections,
+  emptyExtraSections,
   emptyFacts,
   hasImportContent,
   hasSectionEntries,
   type ImportPayload,
 } from "../types";
 import { useLanguage } from "../i18n/LanguageContext";
-import { parseImport, sampleResume } from "../services/resumeParser";
-import { ImportReview } from "./ImportReview";
+import {
+  firstJobSample,
+  parseImport,
+  sampleResume,
+} from "../services/resumeParser";
+import { ClearTextButton } from "./ClearTextButton";
+import { ImportReview, type ImportPart } from "./ImportReview";
+import { ReviewCount } from "./ReviewCount";
 
 interface QuickBuildProps {
   /** True when a draft already exists; pasting adds to it. */
   hasDraft: boolean;
   onImport: (payload: ImportPayload) => void;
+  /** Saves one finding while the others stay under review. */
+  onImportPart: (payload: ImportPayload) => void;
+  /** Findings under review, for the live preview. */
+  onPending: (payload: ImportPayload | null) => void;
 }
 
 type Stage = "paste" | "review" | "fallback";
@@ -30,7 +42,12 @@ type Stage = "paste" | "review" | "fallback";
  * sections that were read. Gaps the text leaves behind become Guided Build
  * offers on the draft, never invented content.
  */
-export function QuickBuild({ hasDraft, onImport }: QuickBuildProps) {
+export function QuickBuild({
+  hasDraft,
+  onImport,
+  onImportPart,
+  onPending,
+}: QuickBuildProps) {
   const { language, setLanguage, t } = useLanguage();
   const [text, setText] = useState("");
   const [stage, setStage] = useState<Stage>("paste");
@@ -48,6 +65,49 @@ export function QuickBuild({ hasDraft, onImport }: QuickBuildProps) {
         ? "review"
         : "fallback",
     );
+  };
+
+  useEffect(() => {
+    onPending(stage === "review" ? payload : null);
+    return () => onPending(null);
+  }, [onPending, payload, stage]);
+
+  const confirmPart = (part: ImportPart) => {
+    if (!payload) return;
+    const none = { experiences: [], sections: emptyExtraSections() };
+    const rest: ImportPayload =
+      "experience" in part
+        ? {
+            ...payload,
+            experiences: payload.experiences.filter(
+              (_, index) => index !== part.experience,
+            ),
+          }
+        : {
+            ...payload,
+            sections: { ...payload.sections, [part.section]: [] },
+          };
+    onImportPart(
+      "experience" in part
+        ? {
+            ...payload,
+            ...none,
+            experiences: [payload.experiences[part.experience]],
+          }
+        : {
+            ...payload,
+            ...none,
+            sections: {
+              ...none.sections,
+              [part.section]: cleanSections(payload.sections)[part.section],
+            },
+          },
+    );
+    setPayload(rest);
+    if (!hasImportContent(rest)) {
+      setText("");
+      setStage("paste");
+    }
   };
 
   const confirmFallback = () => {
@@ -151,6 +211,16 @@ export function QuickBuild({ hasDraft, onImport }: QuickBuildProps) {
               <FileText className="h-4 w-4" aria-hidden />
               {t("quick.sample")}
             </button>
+            <button
+              type="button"
+              onClick={() => setText(firstJobSample(language))}
+              data-testid="quick-sample-first-job"
+              className="inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
+            >
+              <FileText className="h-4 w-4" aria-hidden />
+              {t("quick.sampleFirstJob")}
+            </button>
+            <ClearTextButton text={text} onChange={setText} />
           </div>
         </>
       )}
@@ -158,12 +228,17 @@ export function QuickBuild({ hasDraft, onImport }: QuickBuildProps) {
       {stage === "review" && payload && (
         <>
           {langBanner}
-          <p className="mt-4 text-sm font-medium" role="status">
+          <ReviewCount payload={payload} />
+          <p className="mt-2 text-sm font-medium" role="status">
             {payload.experiences.length > 0
               ? t("quick.found", { count: payload.experiences.length })
               : t("quick.foundSectionsOnly")}
           </p>
-          <ImportReview payload={payload} onChange={setPayload} />
+          <ImportReview
+            payload={payload}
+            onChange={setPayload}
+            onConfirmPart={confirmPart}
+          />
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"

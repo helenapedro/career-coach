@@ -293,3 +293,45 @@ export function sampleResume(language: Language): string {
     "- Automated insurance eligibility checks",
   ].join("\n");
 }
+
+/** A first-time job seeker: sections only, no work experience. */
+export function firstJobSample(language: Language): string {
+  if (language === "pt") {
+    return [
+      "Sofia Mendes",
+      "Assistente de cuidados infantis",
+      "",
+      "Formação académica",
+      "- Curso profissional de Apoio à Infância, Escola Secundária de Braga, 2023-2026",
+      "",
+      "Formação profissional",
+      "- Primeiros socorros pediátricos, Cruz Vermelha, 2025",
+      "",
+      "Línguas",
+      "- Português (nativo)",
+      "- Inglês (intermédio)",
+      "",
+      "Competências",
+      "- Planeamento de atividades",
+      "- Trabalho em equipa",
+    ].join("\n");
+  }
+  return [
+    "Sofia Mendes",
+    "Childcare assistant",
+    "",
+    "Education",
+    "- Childcare diploma, Braga Secondary School, 2023-2026",
+    "",
+    "Training",
+    "- Paediatric first aid, Red Cross, 2025",
+    "",
+    "Languages",
+    "- Portuguese (native)",
+    "- English (intermediate)",
+    "",
+    "Skills",
+    "- Activity planning",
+    "- Teamwork",
+  ].join("\n");
+}

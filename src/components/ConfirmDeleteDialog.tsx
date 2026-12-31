@@ -3,6 +3,8 @@ import { useLanguage } from "../i18n/LanguageContext";
 interface ConfirmDeleteDialogProps {
   title: string;
   body: string;
+  /** Defaults to "Delete". */
+  confirmLabel?: string;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -11,6 +13,7 @@ interface ConfirmDeleteDialogProps {
 export function ConfirmDeleteDialog({
   title,
   body,
+  confirmLabel,
   onCancel,
   onConfirm,
 }: ConfirmDeleteDialogProps) {
@@ -38,7 +41,7 @@ export function ConfirmDeleteDialog({
             onClick={onConfirm}
             className="rounded-lg bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground transition-opacity hover:opacity-90"
           >
-            {t("profile.deleteConfirm")}
+            {confirmLabel ?? t("profile.deleteConfirm")}
           </button>
         </div>
       </div>
